@@ -456,3 +456,36 @@ create table if not exists nightly_checks (
   details jsonb not null default '[]'
 );
 alter table nightly_checks enable row level security;
+
+-- 官網更新偵測（action watch_step，pg_cron 每週日台灣凌晨 03:00–05:00 每 3 分鐘呼叫）
+create table if not exists source_watch (
+  source text primary key,
+  url text not null,
+  audience text not null default 'public',
+  hash text,
+  new_hash text,
+  changed boolean not null default false,
+  changed_at timestamptz,
+  checked_at timestamptz,
+  error text
+);
+alter table source_watch enable row level security;
+-- 從 kb_chunks 的「原始網址」行建立／更新監看清單
+create or replace function watch_seed() returns int
+language sql security definer set search_path = public as $$
+  with s as (
+    select distinct on (source) source, audience,
+      substring(content from '原始網址[:：]\s*(https?://[^\s;；)）]+)') as url
+    from kb_chunks
+    where content ~ '原始網址[:：]\s*https?://'
+    order by source, id
+  ), ins as (
+    insert into source_watch(source, url, audience)
+    select source, url, audience from s where url is not null
+    on conflict (source) do update set url = excluded.url, audience = excluded.audience
+      where source_watch.url is distinct from excluded.url or source_watch.audience is distinct from excluded.audience
+    returning 1
+  )
+  select count(*)::int from ins;
+$$;
+revoke execute on function watch_seed() from public, anon, authenticated;

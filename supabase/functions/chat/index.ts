@@ -1105,13 +1105,14 @@ async function stats() {
 // 維運摘要：今天的 Gemini 用量、最近錯誤、正確率測試紀錄、缺口補齊速度、報告預熱進度
 async function opsSummary() {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
-  const [u, e, ev, rs, w, nc] = await Promise.all([
+  const [u, e, ev, rs, w, nc, sw] = await Promise.all([
     sb.from("usage_daily").select("day, kind, calls").gte("day", new Date(Date.now() - 7 * 86400_000).toISOString().slice(0, 10)).order("day", { ascending: false }),
     sb.from("error_logs").select("created_at, action, message").order("id", { ascending: false }).limit(20),
     sb.from("eval_runs").select("id, created_at, total, passed, partial").order("id", { ascending: false }).limit(10),
     sb.from("chat_logs").select("created_at, resolved_at").not("resolved_at", "is", null).order("resolved_at", { ascending: false }).limit(100),
     sb.from("warm_queue").select("ok, warmed_at"),
     sb.from("nightly_checks").select("created_at, passed, total, details").order("id", { ascending: false }).limit(7),
+    sb.from("source_watch").select("source, url, audience, checked_at, changed, changed_at, error"),
   ]);
   const usageToday: Record<string, number> = {};
   for (const r of u.data ?? []) if (r.day === today) usageToday[r.kind] = r.calls;
@@ -1124,6 +1125,7 @@ async function opsSummary() {
     errors: e.data ?? [], evalRuns: ev.data ?? [], avgResolveDays, resolvedCount: days.length,
     warm: { total: warmRows.length, ready: warmReady },
     nightly: nc.data ?? [],
+    watch: sw.data ?? [],
   };
 }
 
@@ -1343,6 +1345,55 @@ async function warmStep() {
   return json({ ok: res.ok, question: it.question, cached: !!body.cached });
 }
 
+// 官網更新偵測：pg_cron 每週日台灣凌晨 03:00–05:00 每 3 分鐘呼叫一次，每次檢查 6 份還沒查過（或超過 6 天）的文件。
+// 重新下載每份文件的「原始網址」算指紋（PDF 用檔案本身，網頁用去掉瀏覽人數等雜訊後的文字），和上次比對。
+// 有變就在後台「官網更新偵測」列出，由行政人員按「重新匯入」或「忽略」；不自動覆蓋知識庫（避免官網改版或放錯檔時弄錯）。
+// 只下載官網，不呼叫 Gemini，不花免費額度。
+const WATCH_BATCH = 6;
+const WATCH_NOISE = /(瀏覽|點閱|人次|人氣|訪客|visitor|counter|列印|分享|回上頁|回頂端)/i;
+function watchNormalize(text: string) {
+  return text.split("\n").map((l) => l.trim()).filter((l) => l && !WATCH_NOISE.test(l)).join("\n").replace(/\s+/g, " ");
+}
+async function sha256hex(bytes: Uint8Array) {
+  const d = await crypto.subtle.digest("SHA-256", bytes as Uint8Array<ArrayBuffer>);
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function watchStep() {
+  await sb.rpc("watch_seed");
+  const stale = new Date(Date.now() - 6 * 86400_000).toISOString();
+  const { data: rows } = await sb.from("source_watch").select("source, url, hash, changed, changed_at")
+    .or(`checked_at.is.null,checked_at.lt.${stale}`).order("checked_at", { ascending: true, nullsFirst: true }).limit(WATCH_BATCH);
+  if (!rows?.length) return json({ ok: true, idle: true });
+  let changedNow = 0;
+  for (const w of rows) {
+    let hash: string | null = null, err: string | null = null;
+    try {
+      if (!isSafePublicUrl(w.url)) throw new Error("網址不是公開 http(s)");
+      const r = await fetch(w.url, { headers: { "User-Agent": "Mozilla/5.0 (NDHU-KM-course-project)" }, signal: AbortSignal.timeout(20000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const type = (r.headers.get("content-type") ?? "").toLowerCase();
+      const buf = new Uint8Array(await r.arrayBuffer());
+      const isFile = type.includes("pdf") || /\.(pdf|png|jpe?g|webp|gif)($|\?)/i.test(w.url) || type.startsWith("image/");
+      hash = await sha256hex(isFile ? buf : new TextEncoder().encode(watchNormalize(htmlToText(new TextDecoder().decode(buf)))));
+    } catch (e) { err = String((e as Error)?.message ?? e).slice(0, 200); }
+    const upd: Record<string, unknown> = { checked_at: new Date().toISOString(), error: err };
+    if (hash) {
+      if (!w.hash) upd.hash = hash;                       // 第一次：記下基準
+      else if (w.hash === hash) { upd.changed = false; upd.new_hash = null; upd.changed_at = null; }
+      else { upd.changed = true; upd.new_hash = hash; upd.changed_at = w.changed ? w.changed_at : new Date().toISOString(); if (!w.changed) changedNow++; }
+    }
+    await sb.from("source_watch").update(upd).eq("source", w.source);
+  }
+  return json({ ok: true, checked: rows.length, changed: changedNow });
+}
+// 行政人員確認過（重新匯入完或判斷不用改）：把新指紋設為基準，清掉「已更新」標記
+async function watchAck(source: string) {
+  const { data: w } = await sb.from("source_watch").select("hash, new_hash").eq("source", String(source ?? "")).maybeSingle();
+  if (!w) return json({ error: "找不到這份文件" }, 404);
+  await sb.from("source_watch").update({ hash: w.new_hash ?? w.hash, new_hash: null, changed: false, changed_at: null }).eq("source", source);
+  return json({ ok: true });
+}
+
 // 每晚健康檢查：pg_cron 台灣時間每天 03:00 呼叫一次，問 3 個固定問題（不讀快取，真的走一遍檢索＋生成），
 // 檢查答案有沒有出現該有的關鍵字，結果存進 nightly_checks，後台「系統狀態」顯示最近 7 天。只用 3 次生成額度。
 const NIGHTLY = [
@@ -1431,6 +1482,7 @@ Deno.serve(async (req) => {
     if (action === "rechunk_step") return await rechunkStep();
     if (action === "warm_step") return await warmStep();
     if (action === "staged_step") return await stagedStep();
+    if (action === "watch_step") return await watchStep();
     if (action === "nightly_check") {
       // 公開動作，避免被人狂按消耗免費額度：全站 20 小時內最多 2 次（排程 1 次＋手動補測 1 次）
       if (!(await allowRequest("nightly_check", 2, 72000))) return json({ error: "今天已經檢查過了" }, 429);
@@ -1466,6 +1518,7 @@ Deno.serve(async (req) => {
     }
     if (action === "list") return await list();
     if (action === "stats") return await stats();
+    if (action === "watch_ack") return await watchAck(body.source);
     if (action === "resolve_gap") return await resolveGap(Number(body.id), body.resolved !== false);
     if (action === "synonyms") return await listSynonyms();
     if (action === "save_synonym") return await saveSynonym(body.term, body.expands);

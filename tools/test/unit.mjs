@@ -165,7 +165,7 @@ for (const f of ["docs/index.html", "docs/staff.html"]) check(`${f} 用 srcPill 
 
 // 13. 公開動作（不用密碼）不能被拿來塞內容或狂耗額度
 {
-  const pub = ["health", "export_public", "process_queue", "rechunk_step", "warm_step", "staged_step", "nightly_check"];
+  const pub = ["health", "export_public", "process_queue", "rechunk_step", "warm_step", "staged_step", "nightly_check", "watch_step"];
   const routerStart = src.indexOf("Deno.serve(");
   const authAt = src.indexOf("rejectAuth", routerStart);
   for (const a of pub) {
@@ -230,6 +230,26 @@ for (const f of ["docs/index.html", "docs/staff.html"]) check(`${f} 用 srcPill 
   const idx = read("docs/index.html");
   check("首頁有期限提醒區塊", /id="deadlineBanner"/.test(idx));
   check("新對話後重新顯示期限提醒", (idx.match(/renderDeadlineBanner\(/g) || []).length >= 2);
+}
+
+// 16. 官網更新偵測：只偵測、不自動覆蓋；不呼叫 Gemini；忽略瀏覽人數等雜訊
+{
+  const ws = src.match(/async function watchStep\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
+  check("偵測函式存在", !!ws);
+  check("偵測不呼叫 Gemini（不花額度）", !/gemini\(|embed\(/.test(ws));
+  check("偵測不寫入知識庫（不自動覆蓋）", !/ingest\(|kb_chunks/.test(ws));
+  check("偵測只下載公開網址", /isSafePublicUrl\(w\.url\)/.test(ws));
+  check("每次只查少量文件", /const WATCH_BATCH = [1-9];/.test(src));
+  check("第一次只記基準不標更新", /if \(!w\.hash\) upd\.hash = hash;/.test(ws));
+  const wn = src.match(/const WATCH_NOISE = (\/.*\/i);\nfunction watchNormalize[\s\S]*?\n\}/)?.[0];
+  if (wn) {
+    const norm = new Function(wn.replace("(text: string)", "(text)") + "\nreturn watchNormalize;")();
+    check("瀏覽人數變動不算更新", norm("報到須知\n瀏覽人次：120") === norm("報到須知\n瀏覽人次：121"));
+    check("日期變動算更新", norm("截止 8/20") !== norm("截止 8/27"));
+  } else check("雜訊過濾函式存在", false);
+  check("確認更新是行政人員動作（在密碼檢查之後）", src.indexOf('action === "watch_ack"') > src.indexOf('if (action === "ingest") return'));
+  check("後台有官網更新清單", /id="watchList"/.test(read("docs/admin.html")) && /watch_ack/.test(read("docs/admin.html")));
+  check("schema.sql 有 source_watch 與 watch_seed", /create table if not exists source_watch/.test(read("supabase/schema.sql")) && /function watch_seed/.test(read("supabase/schema.sql")));
 }
 
 console.log(`${fails ? "✗" : "✓"} 單元測試：${passes} 項通過、${fails} 項失敗`);
