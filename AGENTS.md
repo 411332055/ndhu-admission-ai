@@ -122,7 +122,9 @@ Secrets（Supabase → Edge Functions → Secrets）：`GEMINI_API_KEY`、`ADMIN
   一定要加 `--no-verify-jwt`，前端沒有送 JWT。
 - 資料庫：SQL 貼到 Supabase Dashboard → SQL Editor 執行，或用 `npx supabase db` 指令；改完同步更新 `schema.sql`。
 
-## 目前狀態（2026-12-01）
+## 目前狀態（2026-12-01 晚）
+
+- 官網更新偵測（後端 v54）：`source_watch` 表＋`watch_seed()`（從 kb_chunks 的「原始網址」建清單，101 份）＋公開動作 `watch_step`（每次 6 份，PDF 用檔案、網頁用去雜訊文字算 SHA-256；只偵測不覆蓋、不用 Gemini）＋行政動作 `watch_ack`。pg_cron `watch-weekly` = 每週日台灣 03:00–05:00 每 3 分鐘。連續 2 次 404 才在後台列為「官網找不到」。12/1 已建好基準；目前只有「新生健康檢查」PDF 已從官網移除。後台「系統狀態 › 官網更新偵測」可按「重新匯入」或「忽略」。
 
 - 12/1 訪談綜合業務組承辦人（筆記在 Claude 文件「綜合業務組訪談問題清單」）。依訪談：補 staged_docs「新生學生證製發與補發」「保留入學、休學、退學與放棄學籍」；學生端提示詞加「引導自己查」「焦急先安撫」「學籍類提醒向承辦單位確認」；後端 `withConfirmNote()` 用程式保證學籍類回答附註冊組電話；首頁 `deadlineBanner` 顯示 7 天內到期項目（`DEADLINES` 依 115 學年度行事曆，期限過了要更新）。後端 v52，單元測試 160 項。知識庫 153 份、998 段。簡報新增「06-2 訪談發現」頁。
 
