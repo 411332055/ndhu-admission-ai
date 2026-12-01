@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
@@ -136,8 +136,8 @@
   </main>
 </div>
 
-<script src="config.js?v=14"></script>
-<script src="common.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="common.js?v=15"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
 const $ = id => document.getElementById(id);
@@ -411,7 +411,14 @@ function renderWatch(rows) {
       <td><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source)}</a></td>
       <td>${fmt(r.changed_at)}</td>
       <td><button class="primary" data-wre="${i}">重新匯入</button> <button class="ghost" data-wok="${i}">沒問題，忽略</button><div class="status" id="wst${i}"></div></td>
-    </tr>`).join('') : '<tr><td colspan="3" class="status">沒有需要處理的更新</td></tr>';
+    </tr>`).join('') : '';
+  const broken = rows.filter(r => r.error && /HTTP 404|HTTP 410/.test(r.error));
+  $('watchList').innerHTML += broken.map(r => `<tr>
+      <td><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source)}</a></td>
+      <td>官網找不到（${esc(r.error)}）</td>
+      <td class="status">可能已移除或換網址：請到官網找新版本，再用「知識缺口 › 貼網址補充」或「匯入網址」更新</td>
+    </tr>`).join('');
+  if (!changed.length && !broken.length) $('watchList').innerHTML = '<tr><td colspan="3" class="status">沒有需要處理的更新</td></tr>';
   document.querySelectorAll('[data-wre]').forEach(b => b.onclick = () => watchReimport(changed[Number(b.dataset.wre)], b, 'wst' + b.dataset.wre));
   document.querySelectorAll('[data-wok]').forEach(b => b.onclick = async () => {
     b.disabled = true;
