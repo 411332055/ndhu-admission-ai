@@ -471,19 +471,24 @@ create table if not exists source_watch (
   fail_count int not null default 0  -- 連續連不上的次數，2 次以上才在後台列出
 );
 alter table source_watch enable row level security;
--- 從 kb_chunks 的「原始網址」行建立／更新監看清單
+-- 從 kb_chunks 的「原始網址」行建立／更新監看清單（網址可以含逗號，例如 406-1004-255693,r1065.php；只去掉 PDF 分段的「,第」尾巴）
 create or replace function watch_seed() returns int
 language sql security definer set search_path = public as $$
   with s as (
     select distinct on (source) source, audience,
-      substring(content from '原始網址[:：]\s*(https?://[^\s;；,，)）]+)') as url
+      regexp_replace(substring(content from '原始網址[:：]\s*(https?://[^\s;；，)）]+)'), ',第$', '') as url
     from kb_chunks
     where content ~ '原始網址[:：]\s*https?://'
     order by source, id
   ), ins as (
     insert into source_watch(source, url, audience)
     select source, url, audience from s where url is not null
-    on conflict (source) do update set url = excluded.url, audience = excluded.audience
+    on conflict (source) do update set url = excluded.url, audience = excluded.audience,
+      hash = case when source_watch.url is distinct from excluded.url then null else source_watch.hash end,
+      new_hash = null, changed = false, changed_at = null,
+      checked_at = case when source_watch.url is distinct from excluded.url then null else source_watch.checked_at end,
+      error = case when source_watch.url is distinct from excluded.url then null else source_watch.error end,
+      fail_count = case when source_watch.url is distinct from excluded.url then 0 else source_watch.fail_count end
       where source_watch.url is distinct from excluded.url or source_watch.audience is distinct from excluded.audience
     returning 1
   )

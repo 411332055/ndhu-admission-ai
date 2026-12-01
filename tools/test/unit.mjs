@@ -251,7 +251,18 @@ for (const f of ["docs/index.html", "docs/staff.html"]) check(`${f} 用 srcPill 
   check("連不上要連續 2 次才列出（避免官網短暫故障誤報）", /fails < 2/.test(ws) && /fail_count \|\| 0\) >= 2/.test(read("docs/admin.html")));
   check("後台列出官網找不到（404）的文件", /HTTP 404\|HTTP 410/.test(read("docs/admin.html")));
   check("後台有官網更新清單", /id="watchList"/.test(read("docs/admin.html")) && /watch_ack/.test(read("docs/admin.html")));
-  check("監看網址不會把「,第 1-10 頁」吃進去", /\[\^\\s;；,，\)）\]\+/.test(read("supabase/schema.sql")));
+  {
+    const sch = read("supabase/schema.sql");
+    const pat = sch.match(/substring\(content from '原始網址\[:：\]\\s\*\((.+?)\)'\), ',第\$', ''\)/);
+    check("監看網址抽取規則存在", !!pat);
+    if (pat) {
+      const re = new RegExp("原始網址[:：]\\s*(" + pat[1] + ")");
+      const grab = (c) => (c.match(re)?.[1] ?? "").replace(/,第$/, "");
+      check("PDF 分段網址不會把「,第 1-10 頁」吃進去", grab("(原始網址:https://a.edu.tw/x.pdf,第 1-10 頁)") === "https://a.edu.tw/x.pdf");
+      check("含逗號的網頁網址保留完整", grab("(原始網址:https://aa.ndhu.edu.tw/p/406-1004-255693,r1065.php)") === "https://aa.ndhu.edu.tw/p/406-1004-255693,r1065.php");
+      check("多個網址只取第一個", grab("原始網址:https://a.edu.tw/1 ; https://b.edu.tw/2") === "https://a.edu.tw/1");
+    }
+  }
   check("schema.sql 有 source_watch 與 watch_seed", /create table if not exists source_watch/.test(read("supabase/schema.sql")) && /function watch_seed/.test(read("supabase/schema.sql")));
 }
 
