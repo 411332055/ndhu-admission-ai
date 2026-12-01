@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://krbrxahyebnvjnxievjb.supabase.co" crossorigin>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <div class="app">
@@ -23,6 +23,7 @@
   </header>
 
   <main id="chat">
+    <div class="deadline-banner" id="deadlineBanner" hidden></div>
     <div class="welcome" id="welcome">
       <div class="welcome-badge">🎓</div>
       <h2>有什麼入學問題想問？</h2>
@@ -52,16 +53,17 @@
   <footer>AI 回答僅供參考，正式規定請以東華大學官方公告為準。</footer>
 </div>
 
-<script src="config.js?v=12"></script>
-<script src="common.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="common.js?v=13"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
-const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, speakAnswer, openChecklistModal, srcPill, readSse } = window.APP_UI;
+const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, speakAnswer, openChecklistModal, srcPill, readSse, renderDeadlineBanner } = window.APP_UI;
 initTheme(document.getElementById('themeBtn'));
 warmup(URL_);
 document.getElementById('qrBtn').onclick = () => openQrModal();
 document.getElementById('contactBtn').onclick = () => openContactsModal();
 document.getElementById('calBtn').onclick = () => openScheduleModal(text => ask(text));
+renderDeadlineBanner(document.getElementById('deadlineBanner'), text => ask(text));
 document.getElementById('chkBtn').onclick = () => openChecklistModal(text => ask(text));
 const chat = document.getElementById('chat');
 const form = document.getElementById('form');
@@ -275,6 +277,7 @@ document.getElementById('newChat').addEventListener('click', e => {
   savedTurns = [];
   try { sessionStorage.removeItem(STORE_KEY); } catch {}
   chat.innerHTML = WELCOME_HTML;
+  renderDeadlineBanner(document.getElementById('deadlineBanner'), text => ask(text));
   bindChips();
   q.focus();
 });

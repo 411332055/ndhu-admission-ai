@@ -1415,3 +1415,13 @@ html[data-theme="dark"] tr.stale-row td { background: rgba(249, 238, 218, .12); 
 .cat-track { height: 14px; background: var(--green-soft); border-radius: 999px; overflow: hidden; }
 .cat-track > span { display: block; height: 100%; background: linear-gradient(90deg, var(--green-light), var(--gold)); border-radius: 999px; }
 .cat-num { color: var(--muted); text-align: right; }
+
+/* 期限提醒（7 天內到期） */
+.deadline-banner { margin: 10px 12px 0; padding: 10px 12px; border-radius: 14px; background: #f9eeda; border: 1px solid rgba(180, 120, 20, .25); }
+html[data-theme="dark"] .deadline-banner { background: rgba(249, 238, 218, .1); border-color: rgba(249, 238, 218, .2); }
+.deadline-head { display: flex; justify-content: space-between; align-items: center; font-size: .9rem; margin-bottom: 4px; }
+.deadline-close { background: none; border: 0; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 2px 6px; }
+.deadline-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; width: 100%; text-align: left; background: none; border: 0; padding: 6px 0; font: inherit; font-size: .88rem; color: inherit; cursor: pointer; border-top: 1px dashed rgba(180, 120, 20, .2); }
+.deadline-left { font-weight: 700; font-size: .8rem; padding: 2px 8px; border-radius: 999px; background: rgba(180, 120, 20, .15); white-space: nowrap; }
+.deadline-left.urgent { background: #e5484d; color: #fff; }
+.deadline-foot { margin: 6px 0 0; font-size: .75rem; color: var(--muted); }

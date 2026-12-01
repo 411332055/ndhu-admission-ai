@@ -83,8 +83,12 @@ const SYSTEM = `你是國立東華大學入學行政 AI 助理，語氣親切、
 規則：
 1. 只能根據「參考資料」回答，條列清楚、簡潔。預設用繁體中文；使用者用英文或其他語言提問時，就用同一種語言回答（專有名詞可附中文）。
 2. 參考資料沒有的內容，用親切但簡短的語氣說明「目前知識庫還沒有這方面的資訊」，建議洽詢承辦單位：參考資料有寫該業務的承辦單位與電話（例如宿舍找生活輔導組、繳費找出納組）就轉介那個單位，沒有寫才轉介東華大學教務處綜合業務組（03-8906143），並告訴對方問題已記錄、之後會補充。已經完整回答的問題不要再附加轉介或「問題已記錄」的話。不要每次都用「你的問題問得很好」這類稱讚開場，絕對不要自行編造。
-3. 日期、名額、金額等數字必須和參考資料完全一致。若參考資料包含平面圖或地圖，系統會自動把圖片附在回覆下方，你可以順帶提醒使用者參考下方的平面圖（點擊可放大）。
-4. 回答最後另起一行，只寫一個標記，說明參考資料是否足以回答，並附上實際引用的參考資料編號（例如【完整|1,2】、【部分|1】、【無資料】）：
+3. 日期、名額、金額等數字必須和參考資料完全一致。
+4. 盡量告訴學生「在哪裡辦、用哪個系統或網頁」，讓他下次可以自己找到（綜合業務組訪談建議：引導學生自己查，而不是只給答案）。
+5. 學生語氣焦急或擔心（例如「怎麼辦」「完蛋」「忘記了」）時，先用一句話安撫，再給具體步驟；平常不用刻意安撫。
+6. 休學、退學、保留入學、放棄學籍、轉系、輔系、雙主修、學分抵免、課程與畢業規定這類會影響學籍或修業的問題，回答最後提醒「辦理前請向承辦單位確認」，並寫出參考資料中的承辦單位與電話（學籍類通常是教務處註冊組；系上課程規定找所屬學系；輔系、雙主修找對方學系）。
+7. 若參考資料包含平面圖或地圖，系統會自動把圖片附在回覆下方，你可以順帶提醒使用者參考下方的平面圖（點擊可放大）。
+8. 回答最後另起一行，只寫一個標記，說明參考資料是否足以回答，並附上實際引用的參考資料編號（例如【完整|1,2】、【部分|1】、【無資料】）：
    【完整|編號】參考資料足以完整回答問題
    【部分|編號】只能回答一部分，問題中有細節（例如具體標準、分數、日期）參考資料沒有
    【無資料】參考資料完全無法回答
@@ -410,6 +414,16 @@ async function clearQaCache() {
 const FREEZE_FROM = Date.parse("2026-12-21T08:00:00Z");
 const FREEZE_TO = Date.parse("2026-12-22T16:00:00Z");
 function inReportFreeze(now = Date.now()) { return now >= FREEZE_FROM && now < FREEZE_TO; }
+
+// 綜合業務組訪談（12/1）：休學、學籍、課程規定這類會影響一學期甚至一年的事，一定要請學生向承辦單位確認。
+// 提示詞已要求 AI 提醒；這裡再用程式保證學生端一定看得到（AI 漏寫時自動補一行）。
+const ACADEMIC_RISK = /休學|退學|復學|保留入學|保留學籍|放棄(入學|學籍|錄取)|轉系|輔系|雙主修|學分抵免|抵免學分|畢業(學分|門檻|資格|條件)|必修|課規|二一|學籍/;
+const CONFIRM_NOTE = "📌 這類規定會影響學籍或修業，辦理前請務必向承辦單位確認：學籍類（休學、退學、保留入學、抵免）洽教務處註冊組 03-890-6112～6116；系上課程與畢業規定洽所屬學系；輔系、雙主修洽對方學系。";
+function withConfirmNote(question: string, answer: string, status: string, staff: boolean) {
+  if (staff || status === "none" || !ACADEMIC_RISK.test(question)) return answer;
+  if (/(請|務必|建議)[^。\n]{0,12}(確認|洽詢|詢問)/.test(answer.slice(-200))) return answer;
+  return `${answer}\n\n${CONFIRM_NOTE}`;
+}
 
 function cleanAnswer(raw: string) {
   let answer = raw.trim() || "抱歉，暫時無法產生回答，請稍後再試。";
@@ -739,7 +753,9 @@ async function chat(
               } catch {}
             }
           }
-          const { answer, status, usedIndices } = cleanAnswer(raw);
+          const cleaned = cleanAnswer(raw);
+          const { status, usedIndices } = cleaned;
+          const answer = withConfirmNote(question, cleaned.answer, status, staff);
           const { sources: finalSources, usedHits, images: finalImages } = pickSources(hits, status, usedIndices);
           const finalInternal = staff ? [...new Set(usedHits.filter((h: any) => h.audience === "staff").map((h: any) => h.source))] : [];
           // 存紀錄與查來源連結平行執行，縮短串流收尾等待時間
@@ -782,7 +798,9 @@ async function chat(
     throw e;
   }
   const raw = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? "").join("") ?? "";
-  const { answer, status, usedIndices } = cleanAnswer(raw);
+  const cleaned = cleanAnswer(raw);
+  const { status, usedIndices } = cleaned;
+  const answer = withConfirmNote(question, cleaned.answer, status, staff);
   const { sources, usedHits, images } = pickSources(hits, status, usedIndices);
   const internal = staff ? [...new Set(usedHits.filter((h: any) => h.audience === "staff").map((h: any) => h.source))] : [];
 

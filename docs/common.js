@@ -439,6 +439,54 @@ window.APP_UI = (() => {
     }
     m.hidden = false;
   }
+  // 期限提醒（綜合業務組 12/1 訪談：期限前約 1 週提醒最剛好，2 週太早會忘；分開提醒，不要一次全部）
+  // 日期依 115 學年度校務行事曆（https://sys.ndhu.edu.tw/AA/calendar/?yd=115）與 115 寒假轉學招生簡章
+  const DEADLINES = [
+    { start: '2026-12-05', end: '2026-12-20', title: '115-2 學雜費減免（就學優待）申請', q: '115-2 學雜費減免什麼時候申請？' },
+    { start: '2026-12-08', end: '2026-12-22', title: '寒假轉學考網路報名（下午 4 點截止）', q: '115 學年度寒假轉學考什麼時候報名？' },
+    { start: '2026-12-14', end: '2026-12-24', title: '115-2 網路選課初選（中午 12:30 截止）', q: '115-2 網路選課（初選）是什麼時候？' },
+    { start: '2026-12-24', end: '2026-12-24', title: '本學期申請休學截止', q: '這學期休學最晚什麼時候要申請？' },
+    { start: '2026-12-07', end: '2026-12-31', title: '115-2 轉系（所）申請', q: '115-2 轉系申請時間是什麼時候？' },
+    { start: '2027-01-04', end: '2027-01-04', title: '寒假開始，第 1 學期宿舍關閉（中午 12:00）', q: '寒假宿舍什麼時候關閉？' },
+    { start: '2027-01-19', end: '2027-02-02', title: '學期成績公告及複查', q: '學期成績什麼時候公告？可以複查嗎？' },
+    { start: '2027-01-25', end: '2027-02-22', title: '下載第 2 學期繳費單、就學貸款申請', q: '第 2 學期繳費單什麼時候可以下載？' },
+    { start: '2027-02-15', end: '2027-02-17', title: '第 2 學期入學新生網路選課', q: '第 2 學期入學新生網路選課是什麼時候？' },
+    { start: '2027-02-22', end: '2027-02-22', title: '第 2 學期全校註冊日（繳費截止）', q: '第 2 學期註冊日（繳費截止）是哪一天？' },
+    { start: '2027-02-01', end: '2027-02-28', title: '兵役緩徵、儘後召集網路申請', q: '兵役緩徵要怎麼申請？' },
+    { start: '2027-02-22', end: '2027-03-02', title: '第 2 學期網路加退選（中午 12:30 截止）', q: '第 2 學期加退選是什麼時候？' },
+    { start: '2027-03-03', end: '2027-03-19', title: '學士班申請提前畢業', q: '學士班怎麼申請提前畢業？' },
+  ];
+  function taipeiToday(now = new Date()) {
+    return new Date(now.getTime() + 8 * 3600e3).toISOString().slice(0, 10);
+  }
+  // 回傳 days 天內（含今天）會截止、還沒過期的項目，最快到期的排前面
+  function upcomingDeadlines(now = new Date(), days = 7) {
+    const today = Date.parse(taipeiToday(now));
+    return DEADLINES
+      .map(d => ({ ...d, left: Math.round((Date.parse(d.end) - today) / 864e5), started: Date.parse(d.start) <= today }))
+      .filter(d => d.left >= 0 && d.left <= days)
+      .sort((a, b) => a.left - b.left);
+  }
+  function deadlineLabel(d) {
+    if (d.left === 0) return '今天截止';
+    if (!d.started) return `${Math.round((Date.parse(d.start) - Date.parse(taipeiToday())) / 864e5)} 天後開始`;
+    return `剩 ${d.left} 天`;
+  }
+  function renderDeadlineBanner(el, onAsk, now = new Date()) {
+    if (!el) return;
+    const list = upcomingDeadlines(now);
+    const today = taipeiToday(now);
+    let dismissed = '';
+    try { dismissed = localStorage.getItem('ndhu_deadline_dismiss') || ''; } catch {}
+    if (!list.length || dismissed === today) { el.hidden = true; return; }
+    el.innerHTML = `
+      <div class="deadline-head"><b>⏰ 7 天內到期</b><button type="button" class="deadline-close" aria-label="今天不再顯示">✕</button></div>
+      ${list.map(d => `<button type="button" class="deadline-row" data-q="${esc(d.q)}"><span class="deadline-left${d.left <= 2 ? ' urgent' : ''}">${deadlineLabel(d)}</span><span>${esc(d.title)}（${esc(d.end.slice(5).replace('-', '/'))}）</span><span class="sheet-arrow">›</span></button>`).join('')}
+      <p class="deadline-foot">日期依東華 115 學年度校務行事曆，正式以學校公告為準</p>`;
+    el.hidden = false;
+    el.querySelector('.deadline-close').onclick = () => { try { localStorage.setItem('ndhu_deadline_dismiss', today); } catch {} el.hidden = true; };
+    el.querySelectorAll('.deadline-row').forEach(b => b.onclick = () => onAsk && onAsk(b.dataset.q));
+  }
   // 115 學年度新生重要日程快速總覽（點擊任一項直接問 AI 詳細規定）
   function openScheduleModal(onAsk) {
     let m = document.getElementById('ndhu-schedule-modal');
@@ -463,6 +511,14 @@ window.APP_UI = (() => {
             <button type="button" class="lightbox-close" aria-label="關閉">✕</button>
           </div>
           <p class="sheet-sub">點任一項目可直接問 AI 詳細規定；正式日程以學校行事曆為準</p>
+          <p class="sheet-sub"><b>接下來的重要期限</b></p>
+          <div class="sheet-list">${DEADLINES.filter(d => d.end >= taipeiToday()).sort((a, b) => a.end.localeCompare(b.end)).map(d =>
+            `<button type="button" class="sheet-row sheet-btn" data-q="${esc(d.q)}">
+              <span class="date-pill">${esc(d.start === d.end ? d.end.slice(5).replace('-', '/') : d.start.slice(5).replace('-', '/') + ' – ' + d.end.slice(5).replace('-', '/'))}</span>
+              <span class="sheet-info"><b>${esc(d.title)}</b></span>
+              <span class="sheet-arrow">›</span>
+            </button>`).join('')}</div>
+          <p class="sheet-sub"><b>115-1 新生入學日程（已過）</b></p>
           <div class="sheet-list">${events.map(([date, title, q]) =>
             `<button type="button" class="sheet-row sheet-btn" data-q="${esc(q)}">
               <span class="date-pill">${esc(date)}</span>
@@ -688,5 +744,5 @@ window.APP_UI = (() => {
   }
   // 離開頁面時自動停止語音朗讀
   window.addEventListener('pagehide', () => { try { window.speechSynthesis?.cancel(); } catch {} });
-  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, speakAnswer, copyStudentReply, openChecklistModal, srcPill, readSse };
+  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, speakAnswer, copyStudentReply, openChecklistModal, srcPill, readSse, renderDeadlineBanner, upcomingDeadlines };
 })();

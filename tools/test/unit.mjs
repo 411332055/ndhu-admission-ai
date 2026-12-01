@@ -191,5 +191,46 @@ for (const f of ["docs/index.html", "docs/staff.html"]) check(`${f} 用 srcPill 
   check("符號檢查在寫入 chat_logs 之前", at > 0 && at < src.indexOf('sb.from("chat_logs").insert', src.indexOf("async function chat(")));
 }
 
+// 15. 訪談改進：學籍類回答一定附「向承辦單位確認」、期限前 7 天提醒
+{
+  const risk = src.match(/const ACADEMIC_RISK = (\/.*\/);/)?.[1];
+  check("有學籍類問題判斷", !!risk);
+  if (risk) {
+    const re = eval(risk);
+    for (const q of ["新生可以休學嗎", "保留入學資格怎麼申請", "我想放棄入學", "轉系要什麼條件", "學分抵免怎麼辦", "企管系畢業學分是多少", "雙主修怎麼申請"]) check(`「${q}」算學籍類`, re.test(q));
+    for (const q of ["宿舍什麼時候入住", "學雜費怎麼繳", "車證多少錢"]) check(`「${q}」不算學籍類`, !re.test(q));
+  }
+  const wcn = src.match(/function withConfirmNote[\s\S]*?\n\}/)?.[0] ?? "";
+  check("行政端與無資料不加提醒", /staff \|\| status === "none"/.test(wcn));
+  check("串流與一般回答都會套用提醒", (src.match(/withConfirmNote\(question, cleaned\.answer, status, staff\)/g) || []).length === 2);
+  check("提醒寫出註冊組電話", /CONFIRM_NOTE = "[^"]*註冊組 03-890-6112～6116/.test(src));
+  const sys = src.slice(src.indexOf("const SYSTEM = `"), src.indexOf("` + SAFETY_RULES;", src.indexOf("const SYSTEM = `")));
+  check("學生端提示詞有引導自己查", /讓他下次可以自己找到/.test(sys));
+  check("學生端提示詞有焦急時先安撫", /先用一句話安撫/.test(sys));
+  check("學生端提示詞規則編號連續", [1,2,3,4,5,6,7,8].every(n => sys.includes(`\n${n}. `)));
+
+  const common = read("docs/common.js");
+  const dl = common.match(/const DEADLINES = \[[\s\S]*?\];/)?.[0];
+  const fns = common.match(/function taipeiToday[\s\S]*?\n  \}\n  \/\/ 回傳[\s\S]*?function upcomingDeadlines[\s\S]*?\n  \}/)?.[0];
+  check("期限清單與提醒函式存在", !!dl && !!fns);
+  if (dl && fns) {
+    const { DEADLINES, upcoming } = new Function(dl + "\n" + fns + "\nreturn { DEADLINES, upcoming: upcomingDeadlines };")();
+    check("期限日期格式正確且開始不晚於截止", DEADLINES.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d.start) && /^\d{4}-\d{2}-\d{2}$/.test(d.end) && d.start <= d.end));
+    check("每個期限都有可以問 AI 的問題", DEADLINES.every(d => d.q && d.q.length > 5));
+    const day = (s) => new Date(s + "T10:00:00+08:00");
+    const r22 = upcoming(day("2026-12-22")).map(d => d.title);
+    check("12/22 報告當天提醒寒假轉學報名（今天截止）", r22.some(t => t.includes("寒假轉學")) && upcoming(day("2026-12-22"))[0].left === 0);
+    check("12/22 提醒選課初選與休學截止", r22.some(t => t.includes("初選")) && r22.some(t => t.includes("休學")));
+    check("12/22 不提醒 9 天後的轉系截止", !r22.some(t => t.includes("轉系")));
+    check("12/22 不提醒已過的學雜費減免", !r22.some(t => t.includes("減免")));
+    check("12/14 提醒 6 天後截止的學雜費減免", upcoming(day("2026-12-14")).some(d => d.title.includes("減免") && d.left === 6));
+    check("12/12 不提醒 8 天後才截止的減免（超過 7 天）", !upcoming(day("2026-12-12")).some(d => d.title.includes("減免")));
+    check("台灣時間跨日正確（12/21 23:30 仍算 12/21）", upcoming(new Date("2026-12-21T23:30:00+08:00")).find(d => d.title.includes("寒假轉學"))?.left === 1);
+  }
+  const idx = read("docs/index.html");
+  check("首頁有期限提醒區塊", /id="deadlineBanner"/.test(idx));
+  check("新對話後重新顯示期限提醒", (idx.match(/renderDeadlineBanner\(/g) || []).length >= 2);
+}
+
 console.log(`${fails ? "✗" : "✓"} 單元測試：${passes} 項通過、${fails} 項失敗`);
 process.exit(fails ? 1 : 0);
