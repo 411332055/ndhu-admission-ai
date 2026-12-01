@@ -475,7 +475,7 @@ create or replace function watch_seed() returns int
 language sql security definer set search_path = public as $$
   with s as (
     select distinct on (source) source, audience,
-      substring(content from '原始網址[:：]\s*(https?://[^\s;；)）]+)') as url
+      substring(content from '原始網址[:：]\s*(https?://[^\s;；,，)）]+)') as url
     from kb_chunks
     where content ~ '原始網址[:：]\s*https?://'
     order by source, id

@@ -249,6 +249,7 @@ for (const f of ["docs/index.html", "docs/staff.html"]) check(`${f} 用 srcPill 
   } else check("雜訊過濾函式存在", false);
   check("確認更新是行政人員動作（在密碼檢查之後）", src.indexOf('action === "watch_ack"') > src.indexOf('if (action === "ingest") return'));
   check("後台有官網更新清單", /id="watchList"/.test(read("docs/admin.html")) && /watch_ack/.test(read("docs/admin.html")));
+  check("監看網址不會把「,第 1-10 頁」吃進去", /\[\^\\s;；,，\)）\]\+/.test(read("supabase/schema.sql")));
   check("schema.sql 有 source_watch 與 watch_seed", /create table if not exists source_watch/.test(read("supabase/schema.sql")) && /function watch_seed/.test(read("supabase/schema.sql")));
 }
 
