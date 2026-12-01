@@ -248,6 +248,7 @@ for (const f of ["docs/index.html", "docs/staff.html"]) check(`${f} 用 srcPill 
     check("日期變動算更新", norm("截止 8/20") !== norm("截止 8/27"));
   } else check("雜訊過濾函式存在", false);
   check("確認更新是行政人員動作（在密碼檢查之後）", src.indexOf('action === "watch_ack"') > src.indexOf('if (action === "ingest") return'));
+  check("連不上要連續 2 次才列出（避免官網短暫故障誤報）", /fails < 2/.test(ws) && /fail_count \|\| 0\) >= 2/.test(read("docs/admin.html")));
   check("後台列出官網找不到（404）的文件", /HTTP 404\|HTTP 410/.test(read("docs/admin.html")));
   check("後台有官網更新清單", /id="watchList"/.test(read("docs/admin.html")) && /watch_ack/.test(read("docs/admin.html")));
   check("監看網址不會把「,第 1-10 頁」吃進去", /\[\^\\s;；,，\)）\]\+/.test(read("supabase/schema.sql")));

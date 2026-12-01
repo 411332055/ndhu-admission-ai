@@ -467,7 +467,8 @@ create table if not exists source_watch (
   changed boolean not null default false,
   changed_at timestamptz,
   checked_at timestamptz,
-  error text
+  error text,
+  fail_count int not null default 0  -- 連續連不上的次數，2 次以上才在後台列出
 );
 alter table source_watch enable row level security;
 -- 從 kb_chunks 的「原始網址」行建立／更新監看清單

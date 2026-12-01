@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
@@ -136,8 +136,8 @@
   </main>
 </div>
 
-<script src="config.js?v=15"></script>
-<script src="common.js?v=15"></script>
+<script src="config.js?v=16"></script>
+<script src="common.js?v=16"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
 const $ = id => document.getElementById(id);
@@ -403,7 +403,7 @@ function renderWatch(rows) {
   const checked = rows.filter(r => r.checked_at);
   const last = checked.map(r => r.checked_at).sort().pop();
   const changed = rows.filter(r => r.changed).sort((a, b) => String(b.changed_at).localeCompare(String(a.changed_at)));
-  const errs = rows.filter(r => r.error).length;
+  const errs = rows.filter(r => r.error && (r.fail_count || 0) >= 2).length;
   $('watchSummary').textContent = rows.length
     ? `監看 ${rows.length} 份有原始網址的文件；上次檢查 ${last ? fmt(last) : '尚未執行（第一次會在週日凌晨）'}；${changed.length ? `有 ${changed.length} 份官網內容改變` : '目前沒有偵測到更新'}${errs ? `；${errs} 份暫時連不上` : ''}`
     : '尚未建立監看清單（第一次會在週日凌晨自動建立）';
@@ -412,7 +412,7 @@ function renderWatch(rows) {
       <td>${fmt(r.changed_at)}</td>
       <td><button class="primary" data-wre="${i}">重新匯入</button> <button class="ghost" data-wok="${i}">沒問題，忽略</button><div class="status" id="wst${i}"></div></td>
     </tr>`).join('') : '';
-  const broken = rows.filter(r => r.error && /HTTP 404|HTTP 410/.test(r.error));
+  const broken = rows.filter(r => r.error && (r.fail_count || 0) >= 2 && /HTTP 404|HTTP 410/.test(r.error));
   $('watchList').innerHTML += broken.map(r => `<tr>
       <td><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source)}</a></td>
       <td>官網找不到（${esc(r.error)}）</td>

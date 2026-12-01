@@ -1112,7 +1112,7 @@ async function opsSummary() {
     sb.from("chat_logs").select("created_at, resolved_at").not("resolved_at", "is", null).order("resolved_at", { ascending: false }).limit(100),
     sb.from("warm_queue").select("ok, warmed_at"),
     sb.from("nightly_checks").select("created_at, passed, total, details").order("id", { ascending: false }).limit(7),
-    sb.from("source_watch").select("source, url, audience, checked_at, changed, changed_at, error"),
+    sb.from("source_watch").select("source, url, audience, checked_at, changed, changed_at, error, fail_count"),
   ]);
   const usageToday: Record<string, number> = {};
   for (const r of u.data ?? []) if (r.day === today) usageToday[r.kind] = r.calls;
@@ -1361,7 +1361,7 @@ async function sha256hex(bytes: Uint8Array) {
 async function watchStep() {
   await sb.rpc("watch_seed");
   const stale = new Date(Date.now() - 6 * 86400_000).toISOString();
-  const { data: rows } = await sb.from("source_watch").select("source, url, hash, changed, changed_at")
+  const { data: rows } = await sb.from("source_watch").select("source, url, hash, changed, changed_at, fail_count")
     .or(`checked_at.is.null,checked_at.lt.${stale}`).order("checked_at", { ascending: true, nullsFirst: true }).limit(WATCH_BATCH);
   if (!rows?.length) return json({ ok: true, idle: true });
   let changedNow = 0;
@@ -1376,7 +1376,12 @@ async function watchStep() {
       const isFile = type.includes("pdf") || /\.(pdf|png|jpe?g|webp|gif)($|\?)/i.test(w.url) || type.startsWith("image/");
       hash = await sha256hex(isFile ? buf : new TextEncoder().encode(watchNormalize(htmlToText(new TextDecoder().decode(buf)))));
     } catch (e) { err = String((e as Error)?.message ?? e).slice(0, 200); }
-    const upd: Record<string, unknown> = { checked_at: new Date().toISOString(), error: err };
+    // 連不上時隔 1 小時再試（官網偶爾短暫回 404／逾時），連續 2 次失敗才在後台列為「官網找不到」
+    const fails = err ? (w.fail_count ?? 0) + 1 : 0;
+    const upd: Record<string, unknown> = {
+      checked_at: err && fails < 2 ? new Date(Date.now() - 6 * 86400_000 + 3600_000).toISOString() : new Date().toISOString(),
+      error: err, fail_count: fails,
+    };
     if (hash) {
       if (!w.hash) upd.hash = hash;                       // 第一次：記下基準
       else if (w.hash === hash) { upd.changed = false; upd.new_hash = null; upd.changed_at = null; }
