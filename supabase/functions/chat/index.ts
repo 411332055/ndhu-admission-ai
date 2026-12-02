@@ -252,9 +252,15 @@ async function embed(texts: string[], taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVA
 // 切段：優先在「第X條」「一、」「(一)」「Q1：」「1.」等條文或標題開頭斷開，避免一條規定被切成兩半；
 // 每段前面加上【文件名稱】，讓檢索與 AI 都知道這段出自哪份文件
 const HEADING = /^(第\s*[一二三四五六七八九十百零〇\d]+\s*[條章節款]|[一二三四五六七八九十]+\s*[、.．]|[（(]\s*[一二三四五六七八九十\d]+\s*[）)]|Q\s*\d+\s*[:：]|\d{1,2}\s*[.、．](?!\d))/;
+// 文件開頭若有「分類：…」「關鍵字：…」行（例如依主題整理的新生手冊），切出來的每一段都帶上，
+// 讓第二段以後也能被關鍵字與向量找到。
 function splitText(text: string, size = CHUNK_SIZE, overlap = OVERLAP, title = "") {
-  const paras = text.replace(/[ \t]+/g, " ").split(/\n+/).map((p) => p.trim()).filter(Boolean);
-  const prefix = title ? `【${title.slice(0, 60)}】\n` : "";
+  const TAG_LINE = /^(分類|關鍵字)[:：]/;
+  let paras = text.replace(/[ \t]+/g, " ").split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  const tags = paras.slice(0, 8).filter((p) => TAG_LINE.test(p));
+  if (tags.length) paras = paras.filter((p, i) => !(i < 8 && TAG_LINE.test(p)));
+  const tagLine = tags.join("｜").slice(0, 160);
+  const prefix = (title ? `【${title.slice(0, 60)}】\n` : "") + (tagLine ? tagLine + "\n" : "");
   const room = Math.max(200, size - prefix.length);
   const chunks: string[] = [];
   let buf = "";

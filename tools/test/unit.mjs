@@ -269,6 +269,21 @@ for (const f of ["docs/index.html", "docs/staff.html"]) check(`${f} 用 srcPill 
   check("schema.sql 有 source_watch 與 watch_seed", /create table if not exists source_watch/.test(read("supabase/schema.sql")) && /function watch_seed/.test(read("supabase/schema.sql")));
 }
 
+console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字");
+{
+  const doc = "標題\n(原始網址:https://a.edu.tw/x.pdf)\n分類:住宿\n關鍵字:宿舍、床位\n" + Array.from({ length: 40 }, (_, i) => `- 第 ${i} 項說明文字說明文字說明文字`).join("\n");
+  const cs = splitText(doc, 300, 40, "測試文件");
+  check("長文件會切成多段", cs.length >= 3, `${cs.length} 段`);
+  check("每一段都帶關鍵字行", cs.every(c => c.includes("關鍵字:宿舍、床位")));
+  check("關鍵字行不會在同一段重複出現", cs.every(c => c.split("關鍵字:").length === 2));
+  check("每一段都帶【文件名稱】", cs.every(c => c.startsWith("【測試文件】")));
+  check("沒有關鍵字行的文件不受影響", !splitText("一般內容\n第二行", 300, 40, "x")[0].includes("關鍵字"));
+  const md = read("tools/kb_handbook_115.md");
+  const secs = md.split("\n## ").slice(1);
+  check("新生手冊整理至少 20 個主題", secs.length >= 20, `${secs.length} 個`);
+  check("每個主題都有分類、關鍵字、頁碼", secs.every(s => /\n分類：.+｜關鍵字：.+\n頁碼：/.test(s)), secs.find(s => !/\n分類：.+｜關鍵字：/.test(s))?.split("\n")[0]);
+}
+
 console.log("\n17. 自製圖示與主題（不用 emoji，每個圖示都存在）");
 {
   const icons = read("docs/icons.js");
