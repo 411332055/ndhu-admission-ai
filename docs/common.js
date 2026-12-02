@@ -308,13 +308,13 @@ window.APP_UI = (() => {
       document.documentElement.dataset.theme = t;
       if (btn) {
         btn.textContent = t === 'dark' ? '☀️' : '🌙';
-        btn.title = t === 'dark' ? '切換為淺色模式' : '切換為深色模式';
+        btn.title = t === 'dark' ? '切換為淺色（校園綠）' : '切換為夜色（霓虹粉）';
       }
     };
     let saved = '';
     try { saved = localStorage.getItem('ndhu_theme') || ''; } catch {}
-    if (!saved && window.matchMedia?.('(prefers-color-scheme: dark)').matches) saved = 'dark';
-    apply(saved === 'dark' ? 'dark' : 'light');
+    // 預設夜色主題（粉橘霓虹）；使用者按過 ☀️ 切成淺色才會記住淺色
+    apply(saved === 'light' ? 'light' : 'dark');
     if (btn) {
       btn.onclick = () => {
         const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -463,13 +463,14 @@ window.APP_UI = (() => {
   function upcomingDeadlines(now = new Date(), days = 7) {
     const today = Date.parse(taipeiToday(now));
     return DEADLINES
-      .map(d => ({ ...d, left: Math.round((Date.parse(d.end) - today) / 864e5), started: Date.parse(d.start) <= today }))
+      .map(d => ({ ...d, left: Math.round((Date.parse(d.end) - today) / 864e5), startIn: Math.round((Date.parse(d.start) - today) / 864e5) }))
       .filter(d => d.left >= 0 && d.left <= days)
       .sort((a, b) => a.left - b.left);
   }
+  // 單日截止（開始＝截止）一律顯示「剩 N 天」；有申請期間但還沒開始的才顯示「N 天後開始」
   function deadlineLabel(d) {
     if (d.left === 0) return '今天截止';
-    if (!d.started) return `${Math.round((Date.parse(d.start) - Date.parse(taipeiToday())) / 864e5)} 天後開始`;
+    if (d.start !== d.end && d.startIn > 0) return `${d.startIn} 天後開始`;
     return `剩 ${d.left} 天`;
   }
   function renderDeadlineBanner(el, onAsk, now = new Date()) {

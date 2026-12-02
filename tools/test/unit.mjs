@@ -211,10 +211,13 @@ for (const f of ["docs/index.html", "docs/staff.html"]) check(`${f} 用 srcPill 
 
   const common = read("docs/common.js");
   const dl = common.match(/const DEADLINES = \[[\s\S]*?\];/)?.[0];
-  const fns = common.match(/function taipeiToday[\s\S]*?\n  \}\n  \/\/ 回傳[\s\S]*?function upcomingDeadlines[\s\S]*?\n  \}/)?.[0];
+  const fns = common.match(/function taipeiToday[\s\S]*?\n  \}\n  \/\/ 回傳[\s\S]*?function upcomingDeadlines[\s\S]*?\n  \}[\s\S]*?function deadlineLabel[\s\S]*?\n  \}/)?.[0];
   check("期限清單與提醒函式存在", !!dl && !!fns);
   if (dl && fns) {
-    const { DEADLINES, upcoming } = new Function(dl + "\n" + fns + "\nreturn { DEADLINES, upcoming: upcomingDeadlines };")();
+    const { DEADLINES, upcoming, label } = new Function(dl + "\n" + fns + "\nreturn { DEADLINES, upcoming: upcomingDeadlines, label: deadlineLabel };")();
+    const on22 = upcoming(new Date("2026-12-22T10:00:00+08:00"));
+    check("12/22 休學截止顯示「剩 2 天」（不是「幾天後開始」）", label(on22.find(d => d.title.includes("休學"))) === "剩 2 天");
+    check("12/22 寒假轉學顯示「今天截止」", label(on22.find(d => d.title.includes("寒假轉學"))) === "今天截止");
     check("期限日期格式正確且開始不晚於截止", DEADLINES.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d.start) && /^\d{4}-\d{2}-\d{2}$/.test(d.end) && d.start <= d.end));
     check("每個期限都有可以問 AI 的問題", DEADLINES.every(d => d.q && d.q.length > 5));
     const day = (s) => new Date(s + "T10:00:00+08:00");

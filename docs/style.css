@@ -853,33 +853,39 @@ body.staff header .links button.link-btn:hover { background: rgba(255, 255, 255,
 .qr-card .qr-actions { display: flex; gap: 8px; justify-content: center; }
 
 /* ── 深色模式（iOS Dark Mode） ── */
+/* ── 夜色主題（預設）：深紫夜空、粉橘霓虹漸層、玻璃卡片、膠囊按鈕 ── */
 html[data-theme="dark"] {
-  --green: #30a86e;
-  --green-light: #3dc482;
-  --green-dark: #9be5be;
-  --green-soft: #1b3629;
-  --green-tint: #15261e;
-  --gold: #e5ba56;
-  --gold-soft: #2b2312;
-  --gold-line: rgba(229, 186, 86, 0.34);
-  --bg: #0b0f0d;
-  --card: #161d19;
-  --text: #ebf2ee;
-  --muted: #93a69b;
-  --line: rgba(255, 255, 255, 0.09);
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.32);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
-  --err: #ffb4ab;
-  --err-soft: #3a1d1b;
+  --green: #ff5d9e;          /* 主色：霓虹粉 */
+  --green-light: #ff7eb0;
+  --green-dark: #ffd0e2;     /* 深色背景上的強調文字 */
+  --green-soft: #3b1d35;
+  --green-tint: #2a1527;
+  --gold: #ffad5c;           /* 輔色：暖橘 */
+  --gold-soft: #3a2418;
+  --gold-line: rgba(255, 173, 92, 0.34);
+  --bg: #150b14;
+  --card: rgba(58, 28, 52, 0.72);
+  --text: #fbeef4;
+  --muted: #c9a9bb;
+  --line: rgba(255, 150, 200, 0.13);
+  --radius: 24px;
+  --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 24px rgba(255, 93, 158, 0.08);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.5), 0 0 40px rgba(255, 93, 158, 0.12);
+  --err: #ffb4c0;
+  --err-soft: #4a1b26;
+  --neon: linear-gradient(135deg, #ff5d9e 0%, #ff8a6b 55%, #ffb35c 100%);
+  color-scheme: dark;
 }
 html[data-theme="dark"] body::before {
   background:
-    radial-gradient(ellipse 75% 45% at 15% 0%, rgba(48, 168, 110, 0.09) 0%, transparent 60%),
-    radial-gradient(ellipse 60% 40% at 88% 4%, rgba(229, 186, 86, 0.05) 0%, transparent 55%),
+    radial-gradient(ellipse 80% 45% at 85% -5%, rgba(255, 93, 158, 0.22) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 40% at 0% 10%, rgba(130, 50, 140, 0.28) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 35% at 50% 105%, rgba(255, 140, 90, 0.10) 0%, transparent 60%),
     var(--bg);
 }
 html[data-theme="dark"] header {
-  background: rgba(11, 15, 13, 0.8);
+  background: rgba(24, 11, 22, 0.78);
   border-bottom-color: var(--line);
 }
 html[data-theme="dark"] .cat-tabs {
@@ -889,56 +895,59 @@ html[data-theme="dark"] .cat-tab:hover:not(.on) {
   background: rgba(255, 255, 255, 0.06);
 }
 html[data-theme="dark"] .cat-tab.on {
-  background: #222e28;
+  background: #4a2140;
   color: var(--green-dark);
 }
 html[data-theme="dark"] form.ask {
-  background: rgba(22, 29, 25, 0.88);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  background: rgba(40, 18, 36, 0.9);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 150, 200, 0.14);
 }
 html[data-theme="dark"] form.ask textarea {
   background: transparent;
   color: var(--text);
 }
 html[data-theme="dark"] .bubble {
-  background: #161d19;
+  background: var(--card);
   border-color: var(--line);
 }
 html[data-theme="dark"] .msg.bot::before {
-  background: linear-gradient(135deg, #1b3629, #152920);
-  border-color: rgba(155, 229, 190, 0.16);
+  background: var(--neon);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #fff;
 }
 html[data-theme="dark"] .bubble.searching {
-  background: linear-gradient(180deg, #16211c 0%, #131d18 100%);
+  background: var(--card);
 }
 html[data-theme="dark"] .sbar {
-  background: linear-gradient(90deg, #1f3028 25%, #2a4538 50%, #1f3028 75%);
+  background: linear-gradient(90deg, #3b1d35 25%, #6a2c55 50%, #3b1d35 75%);
   background-size: 220% 100%;
 }
 html[data-theme="dark"] .msg.user .bubble {
-  background: linear-gradient(135deg, #258759, #1b6b46);
+  background: var(--neon);
   color: #fff;
+  border: 0;
+  box-shadow: 0 6px 20px rgba(255, 93, 158, 0.28);
 }
 html[data-theme="dark"] .panel input[type=text],
 html[data-theme="dark"] .panel input[type=password],
 html[data-theme="dark"] .panel textarea,
 html[data-theme="dark"] select.aud {
-  background: #121b17;
+  background: #1f0f1c;
   color: var(--text);
 }
 html[data-theme="dark"] .chk-tabs { background: rgba(255, 255, 255, 0.07); }
-html[data-theme="dark"] .chk-tabs button.on { background: #222e28; color: var(--green-dark); }
+html[data-theme="dark"] .chk-tabs button.on { background: #4a2140; color: var(--green-dark); }
 html[data-theme="dark"] details .ans,
 html[data-theme="dark"] .note,
 html[data-theme="dark"] .ans-img-card,
 html[data-theme="dark"] .kpi-card,
 html[data-theme="dark"] .lightbox-bar {
-  background: #121c17;
+  background: var(--card);
   color: var(--text);
 }
-html[data-theme="dark"] .tabs { background: rgba(15, 22, 19, 0.9); }
+html[data-theme="dark"] .tabs { background: rgba(30, 13, 27, 0.9); }
 html[data-theme="dark"] .tabs button { color: var(--text); }
-html[data-theme="dark"] .top-item .ex { color: #b9ccc2; }
+html[data-theme="dark"] .top-item .ex { color: #d9b8c9; }
 html[data-theme="dark"] .cat-badge.map { background: #163042; color: #8ad0ff; border-color: #224a66; }
 html[data-theme="dark"] .cat-badge.fee { background: #362a10; color: #f6ce74; border-color: #54421a; }
 html[data-theme="dark"] .cat-badge.life { background: #2d1e3d; color: #d6b3ff; border-color: #462f60; }
@@ -1425,3 +1434,65 @@ html[data-theme="dark"] .deadline-banner { background: rgba(249, 238, 218, .1); 
 .deadline-left { font-weight: 700; font-size: .8rem; padding: 2px 8px; border-radius: 999px; background: rgba(180, 120, 20, .15); white-space: nowrap; }
 .deadline-left.urgent { background: #e5484d; color: #fff; }
 .deadline-foot { margin: 6px 0 0; font-size: .75rem; color: var(--muted); }
+
+/* ── 夜色主題：元件細節（玻璃卡片、霓虹漸層數字、膠囊） ── */
+html[data-theme="dark"] header::before { background: var(--neon); }
+html[data-theme="dark"] .bubble,
+html[data-theme="dark"] .chips,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .kpi-card,
+html[data-theme="dark"] .deadline-banner,
+html[data-theme="dark"] form.ask {
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+html[data-theme="dark"] .bubble { border-radius: 22px; box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+html[data-theme="dark"] .chips { border-radius: 24px; background: var(--card); box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+html[data-theme="dark"] .chip:hover { background: rgba(255, 93, 158, 0.10); color: #fff; }
+html[data-theme="dark"] .chip:hover::after { color: #ff7eb0; }
+html[data-theme="dark"] .welcome-badge {
+  background: var(--neon);
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 10px 30px rgba(255, 93, 158, 0.38), 0 0 0 5px rgba(255, 93, 158, 0.12);
+}
+html[data-theme="dark"] .welcome h2 { font-weight: 900; letter-spacing: 0; }
+html[data-theme="dark"] button.primary {
+  background: var(--neon);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(255, 93, 158, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+html[data-theme="dark"] button.primary:hover:not(:disabled) { box-shadow: 0 8px 26px rgba(255, 93, 158, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+html[data-theme="dark"] button.ghost { border-radius: 999px; background: rgba(30, 13, 27, 0.7); }
+html[data-theme="dark"] button.ghost:hover:not(:disabled) { border-color: #ff7eb0; color: #fff; background: rgba(255, 93, 158, 0.12); }
+html[data-theme="dark"] .src-pill {
+  background: rgba(30, 13, 27, 0.75);
+  color: #ffd0e2;
+  border-color: rgba(255, 150, 200, 0.22);
+}
+html[data-theme="dark"] .cat-tabs { background: rgba(30, 13, 27, 0.7); border-radius: 999px; }
+html[data-theme="dark"] .cat-tab { border-radius: 999px; }
+html[data-theme="dark"] .cat-tab.on { color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 150, 200, 0.25); }
+/* 後台數字卡：大數字用霓虹漸層字 */
+html[data-theme="dark"] .kpi-card { border-radius: 22px; background: var(--card); }
+html[data-theme="dark"] .kpi-card::before { background: var(--neon); }
+html[data-theme="dark"] .kpi-val {
+  background: var(--neon);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 900;
+}
+html[data-theme="dark"] .kpi-bar,
+html[data-theme="dark"] .cat-track { background: rgba(255, 255, 255, 0.08); }
+html[data-theme="dark"] .kpi-bar > span,
+html[data-theme="dark"] .cat-track > span { background: var(--neon); box-shadow: 0 0 12px rgba(255, 93, 158, 0.45); }
+/* 期限提醒 */
+html[data-theme="dark"] .deadline-banner { background: var(--card); border-color: rgba(255, 150, 200, 0.2); border-radius: 22px; }
+html[data-theme="dark"] .deadline-row { border-top-color: rgba(255, 150, 200, 0.12); }
+html[data-theme="dark"] .deadline-left { background: rgba(255, 173, 92, 0.16); color: #ffcf9e; }
+html[data-theme="dark"] .deadline-left.urgent { background: var(--neon); color: #fff; }
+html[data-theme="dark"] tr.stale-row td { background: rgba(255, 173, 92, 0.10); }
+html[data-theme="dark"] a { color: #ff8fbd; }
+html[data-theme="dark"] a:hover { color: #ffd0e2; }
+html[data-theme="dark"] ::selection { background: rgba(255, 93, 158, 0.35); color: #fff; }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(255, 93, 158, 0.3); }
