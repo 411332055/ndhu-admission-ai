@@ -282,6 +282,14 @@ console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字"
   const secs = md.split("\n## ").slice(1);
   check("新生手冊整理至少 20 個主題", secs.length >= 20, `${secs.length} 個`);
   check("每個主題都有分類、關鍵字、頁碼", secs.every(s => /\n分類：.+｜關鍵字：.+\n頁碼：/.test(s)), secs.find(s => !/\n分類：.+｜關鍵字：/.test(s))?.split("\n")[0]);
+  {
+    const { parseTopics } = await import("../import-topics.mjs");
+    const all = [...parseTopics(read("tools/kb_handbook_115.md")), ...parseTopics(read("tools/kb_topics_115.md"))];
+    check("import-topics.mjs 解析出全部主題文件", all.length >= 30, `${all.length} 份`);
+    check("主題文件來源名稱不重複（重複會互相覆蓋）", new Set(all.map(d => d.source)).size === all.length);
+    check("每份開頭 400 字內有原始網址（staged_step 與官網偵測需要）", all.every(d => /原始網址[:：]https?:\/\//.test(d.text.slice(0, 400))));
+    check("每份開頭有分類與關鍵字行（切段會帶到每一段）", all.every(d => /\n分類：.+\n關鍵字：.+\n/.test(d.text.slice(0, 600))));
+  }
   const tp = read("tools/kb_topics_115.md").split("\n## ").slice(1);
   check("其他長文件主題整理每份都有文件、官方網址、分類、關鍵字", tp.length >= 5 && tp.every(s => /\n文件：.+\n網址：https?:\/\/\S+\n分類：.+｜關鍵字：.+\n/.test(s)), tp.find(s => !/\n網址：https?:/.test(s))?.split("\n")[0]);
 }
