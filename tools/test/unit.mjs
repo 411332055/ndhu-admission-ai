@@ -282,6 +282,8 @@ console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字"
   const secs = md.split("\n## ").slice(1);
   check("新生手冊整理至少 20 個主題", secs.length >= 20, `${secs.length} 個`);
   check("每個主題都有分類、關鍵字、頁碼", secs.every(s => /\n分類：.+｜關鍵字：.+\n頁碼：/.test(s)), secs.find(s => !/\n分類：.+｜關鍵字：/.test(s))?.split("\n")[0]);
+  const tp = read("tools/kb_topics_115.md").split("\n## ").slice(1);
+  check("其他長文件主題整理每份都有文件、官方網址、分類、關鍵字", tp.length >= 5 && tp.every(s => /\n文件：.+\n網址：https?:\/\/\S+\n分類：.+｜關鍵字：.+\n/.test(s)), tp.find(s => !/\n網址：https?:/.test(s))?.split("\n")[0]);
 }
 
 console.log("\n17. 自製圖示與主題（不用 emoji，每個圖示都存在）");
