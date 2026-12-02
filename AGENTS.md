@@ -50,7 +50,9 @@ GitHub：`411332055/ndhu-admission-ai`（學校帳號），Pages 從 `main` 分�
 | `docs/staff.html` | 行政人員端（內部問答／Top 10／分享經驗三個分頁） |
 | `docs/admin.html` | 管理後台（上傳 txt/md/pdf/docx/網址、來源清單、知識缺口、筆記審核） |
 | `docs/config.js` | 後端網址 `FUNCTION_URL` |
-| `docs/style.css` | 共用樣式 |
+| `docs/style.css` | 共用樣式（淺色／夜色兩套變數＋共用元件層） |
+| `docs/icons.js` | 自製 SVG 圖示組與 `ICON()`，三頁都要最先載入 |
+| `DESIGN.md` | 視覺設計規範：顏色變數、圖示、版面（改畫面前先讀） |
 | `supabase/functions/chat/index.ts` | 全部後端邏輯（單一檔案） |
 | `supabase/schema.sql` | 資料表、索引、檢索函式 |
 
@@ -98,13 +100,13 @@ Secrets（Supabase → Edge Functions → Secrets）：`GEMINI_API_KEY`、`ADMIN
 
 ## 改前端時一定要做
 
-1. **改了 `docs/style.css`、`docs/common.js` 或 `docs/config.js`，三個頁面（index、staff、admin）引用它們的 `?v=` 數字都要加 1**，三頁保持一樣。不然使用者手機會一直用舊的檔案，新頁面配到舊程式。
+1. **改了 `docs/style.css`、`docs/common.js`、`docs/icons.js` 或 `docs/config.js`，三個頁面（index、staff、admin）引用它們的 `?v=` 數字都要加 1**，三頁保持一樣。不然使用者手機會一直用舊的檔案，新頁面配到舊程式。
 2. 推送後 GitHub 會自動檢查（`.github/workflows/check.yml`）：
    - `tools/check.js`：前端語法（含頁面裡的 `<script>`）、版本號一致、改共用檔有沒有加版本號、id 重複、有沒有把密碼或金鑰寫進程式。
    - `tools/test/unit.mjs`：把本檔「重要設計」變成自動檢查——安全過濾該擋的擋、正常問題不擋；個資遮蔽不誤遮代碼與電話；切段上限與【文件名稱】；eval 判分規則；知識包每份附官方網址；程式用到的資料表／函式都在 schema.sql；.bat 純 ASCII、launcher.ps1 有 BOM；檢索都帶 include_staff。**同一種錯誤第二次出現時，在這裡加一項測試，而不是在本檔多寫一條警告。**
    - `tools/test/browser-test.mjs`：用**假後端**在模擬手機（iPhone、Samsung）上跑三個頁面：淺色／深色／360px 不能有錯誤或左右超出；學生端問答、斷網時的中文說明與「再問一次」、iPhone 輸入框字體、行政人員端登入與問答。不會連到 Supabase 或 Gemini，不用額度。
    - 到 GitHub 看那筆提交，紅色叉叉就是沒過，要馬上修。新功能可以順便在 `browser-test.mjs` 加一項。
-3. 輸入框字體至少 16px（iPhone 小於 16px 點下去整個畫面會自動放大）。顏色用 `style.css` 的 CSS 變數，深色模式（`html[data-theme="dark"]`）也要看得清楚。
+3. 輸入框字體至少 16px（iPhone 小於 16px 點下去整個畫面會自動放大）。顏色用 `style.css` 的 CSS 變數（規範見 `DESIGN.md`），不要寫死顏色，也不要再加 emoji；圖示用 `ICON('名稱')`。
 4. 錯誤訊息用 `APP_UI.showError(bubble, e, retry)`：會把 Failed to fetch、逾時等技術訊息換成中文，附「再問一次」和教務處電話。等待後端用 `APP_UI.idleAbort()`，超過 60 秒沒收到資料就中斷，不會一直轉圈。
 
 本機跑測試：`npm i --no-save playwright && npx playwright install chromium && node tools/test/browser-test.mjs`，以及 `node tools/check.js`。
@@ -122,7 +124,10 @@ Secrets（Supabase → Edge Functions → Secrets）：`GEMINI_API_KEY`、`ADMIN
   一定要加 `--no-verify-jwt`，前端沒有送 JWT。
 - 資料庫：SQL 貼到 Supabase Dashboard → SQL Editor 執行，或用 `npx supabase db` 指令；改完同步更新 `schema.sql`。
 
-## 目前狀態（2026-12-01 晚）
+## 目前狀態（2026-12-03）
+
+- 畫面改版（v19）：淺色「晨光」＋夜色兩套主題共用同一份元件樣式（只差 CSS 變數）；全部 emoji 換成 `docs/icons.js` 自製圖示（47 個）；頂部改成「品牌＋一排功能膠囊」，手機變成平均分配的圖示按鈕列。規範寫在 `DESIGN.md`，單元測試第 17 節檢查沒有 emoji、圖示都存在。202 項通過。
+
 
 - 官網更新偵測（後端 v54）：`source_watch` 表＋`watch_seed()`（從 kb_chunks 的「原始網址」建清單，101 份）＋公開動作 `watch_step`（每次 6 份，PDF 用檔案、網頁用去雜訊文字算 SHA-256；只偵測不覆蓋、不用 Gemini）＋行政動作 `watch_ack`。pg_cron `watch-weekly` = 每週日台灣 03:00–05:00 每 3 分鐘。連續 2 次 404 才在後台列為「官網找不到」。12/1 已建好基準；目前只有「新生健康檢查」PDF 已從官網移除。後台「系統狀態 › 官網更新偵測」可按「重新匯入」或「忽略」。
 

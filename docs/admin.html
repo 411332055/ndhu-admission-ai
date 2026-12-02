@@ -7,18 +7,21 @@
 <meta name="apple-mobile-web-app-title" content="東華知識庫管理">
 <title>知識庫管理｜東華大學入學行政 AI 助理</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d9e'/%3E%3Cstop offset='1' stop-color='%23ffad5c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
 <body>
+<script src="icons.js?v=19"></script>
 <div class="app">
   <header>
-    <span class="links"><a href="index.html">學生端</a><a href="staff.html">行政人員端</a><button type="button" class="link-btn" id="themeBtn" title="切換深色／淺色模式">🌙</button></span>
-    <h1>📚 知識庫管理</h1>
-    <p>新增、更新、刪除入學行政知識；查看使用者問了什麼、哪些問題答不出來</p>
+    <div class="brand">
+      <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span>
+      <div class="brand-text"><h1>知識庫管理</h1><p>新增、更新、刪除入學行政知識；查看使用者問了什麼、哪些問題答不出來</p></div>
+    </div>
+    <nav class="links" aria-label="功能"><a href="index.html" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg><span>學生端</span></a><a href="staff.html" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><span>行政人員端</span></a><button type="button" class="nav-btn link-btn" id="themeBtn" title="切換淺色／夜色" aria-label="切換淺色／夜色"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><span>夜色</span></button></nav>
   </header>
   <main>
     <section class="panel">
@@ -31,7 +34,7 @@
     </section>
 
     <section class="panel" id="kmDash" hidden>
-      <h2>📊 知識管理儀表板（KM 指標總覽）</h2>
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg> 知識管理儀表板（KM 指標總覽）</h2>
       <div class="status">即時彙整知識庫規模、AI 回答完整率、使用者滿意度與 SECI 經驗外化成果（可直接截圖放進期末簡報）。</div>
       <div class="kpi-grid" id="kpiGrid"></div>
       <h3 class="sub-h">學生最常問哪一類（最近 200 則提問，不含測試）</h3>
@@ -43,7 +46,7 @@
       <label>上傳檔案（.txt .md .pdf .docx .png .jpg .webp，可多選；檔名會當作來源名稱。公開圖片如平面圖會同時保留原圖，提問時自動顯示！）</label>
       <input type="file" id="files" multiple accept=".txt,.md,.pdf,.docx,.png,.jpg,.jpeg,.webp">
       <label>開放對象</label>
-      <select id="aud1" class="aud"><option value="public">公開：學生、家長都查得到（官方規定、公告）</option><option value="staff">內部：只有行政人員登入後查得到（作業流程、經驗、例外處理）</option></select>
+   <select id="aud1" class="aud"><option value="public">公開：學生、家長都查得到（官方規定、公告）</option><option value="staff">內部：只有行政人員登入後查得到（作業流程、經驗、例外處理）</option></select>
       <label>或直接貼上文字</label>
       <input type="text" id="source" placeholder="來源名稱，例如：115學年度申請入學簡章">
       <textarea id="text" placeholder="貼上入學規定、FAQ、公告內容……"></textarea>
@@ -58,10 +61,10 @@
       <label>網址（PDF、網頁或圖片，一行一個；可在網址後面加「 | 來源名稱」）</label>
       <textarea id="urls" style="min-height:90px" placeholder="https://aa.ndhu.edu.tw/....pdf | 115學年度新生註冊須知"></textarea>
       <label>開放對象</label>
-      <select id="aud2" class="aud"><option value="public">公開</option><option value="staff">內部（只限行政人員）</option></select>
+   <select id="aud2" class="aud"><option value="public">公開</option><option value="staff">內部（只限行政人員）</option></select>
       <div class="row">
         <button class="primary" id="importUrls">匯入</button>
-        <button class="ghost" id="fillMaps" type="button" title="一鍵快速匯入全校 41 張教學樓與館舍平面圖（不消耗 Gemini 對話額度）">🗺️ 一鍵極速匯入 41 張平面圖</button>
+        <button class="ghost" id="fillMaps" type="button" title="一鍵快速匯入全校 41 張教學樓與館舍平面圖（不消耗 Gemini 對話額度）"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg> 一鍵極速匯入 41 張平面圖</button>
         <span class="status" id="urlStatus">PDF 或圖片由 Gemini 轉成文字，圖片會保留原圖供問答顯示</span>
       </div>
     </section>
@@ -78,9 +81,9 @@
       <div class="filter-bar">
         <input type="text" id="srcSearch" placeholder="搜尋來源名稱…">
         <select id="srcFilter" class="aud">
-          <option value="all">全部對象</option>
-          <option value="public">只看公開</option>
-          <option value="staff">只看內部 🔒</option>
+     <option value="all">全部對象</option>
+     <option value="public">只看公開</option>
+     <option value="staff">只看內部 </option>
         </select>
       </div>
       <table><thead><tr><th>來源</th><th>對象</th><th>段數</th><th>更新時間</th><th></th></tr></thead>
@@ -120,7 +123,7 @@
     </section>
 
     <section class="panel" id="opsPanel" hidden>
-      <h2>🔧 系統狀態</h2>
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg> 系統狀態</h2>
       <div class="status" id="opsSummary"></div>
       <h3 class="sub-h">正確率測試紀錄</h3>
       <div class="status">在控制台按 7 執行（15 題，約 3 分鐘）。</div>
@@ -136,8 +139,8 @@
   </main>
 </div>
 
-<script src="config.js?v=18"></script>
-<script src="common.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="common.js?v=19"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
 const $ = id => document.getElementById(id);
@@ -169,12 +172,12 @@ let allSources = [];
 let curCat = 'all';
 const SRC_CATS = [
   { id: 'all', label: '全部', cls: '' },
-  { id: 'map', label: '🗺️ 平面圖／地圖', cls: 'map' },
-  { id: 'admission', label: '📝 招生與入學', cls: '' },
-  { id: 'fee', label: '💰 學費與獎助', cls: 'fee' },
-  { id: 'life', label: '🏠 宿舍與生活', cls: 'life' },
-  { id: 'staff', label: '🔒 內部與經驗', cls: 'staff' },
-  { id: 'other', label: '📄 其他文件', cls: '' },
+  { id: 'map', label: ICON('map') + '平面圖／地圖', cls: 'map' },
+  { id: 'admission', label: ICON('pen') + '招生與入學', cls: '' },
+  { id: 'fee', label: ICON('coin') + '學費與獎助', cls: 'fee' },
+  { id: 'life', label: ICON('home') + '宿舍與生活', cls: 'life' },
+  { id: 'staff', label: ICON('lock') + '內部與經驗', cls: 'staff' },
+  { id: 'other', label: ICON('doc') + '其他文件', cls: '' },
 ];
 function classifySource(s) {
   if (s.audience === 'staff' || /行政經驗|內部/.test(s.source)) return 'staff';
@@ -214,7 +217,7 @@ function renderSources() {
     const c = catMap[classifySource(s)] || catMap.other;
     const stale = isStale(s);
     return `<tr${stale ? ' class="stale-row"' : ''}><td><span class="cat-badge ${c.cls}">${c.label}</span>${esc(s.source)}${stale ? ` <span class="tag warn" title="${esc(stale)}">可能過期</span>` : ''}</td>
-     <td><button class="ghost aud-btn ${s.audience === 'staff' ? 'staff' : ''}" data-aud="${esc(s.source)}" data-cur="${s.audience}" title="點一下切換">${s.audience === 'staff' ? '🔒 內部' : '公開'}</button></td>
+     <td><button class="ghost aud-btn ${s.audience === 'staff' ? 'staff' : ''}" data-aud="${esc(s.source)}" data-cur="${s.audience}" title="點一下切換">${s.audience === 'staff' ? ICON('lock') + '內部' : '公開'}</button></td>
      <td>${s.chunks}</td><td>${fmt(s.updated)}</td>
      <td><button class="ghost" data-del="${esc(s.source)}">刪除</button></td></tr>`;
   }).join('')
@@ -259,10 +262,10 @@ function renderDashboard() {
     if (yes + no > 0) {
       satPct = Math.round(yes * 100 / (yes + no));
       satRate = `${satPct}%`;
-      satSub = `👍 ${yes} 次有幫助 ／ 👎 ${no} 次`;
+      satSub = `${ICON('thumb-up')}${yes} 次有幫助 ／ ${ICON('thumb-down')}${no} 次`;
     }
     gapCnt = String(lastStatsData.unanswered ?? 0);
-    gapSub = lastStatsData.unanswered ? '需補充知識或經驗' : '已全數補齊 🎉';
+    gapSub = lastStatsData.unanswered ? '需補充知識或經驗' : '已全數補齊 ' + ICON('sparkle');
   }
   const ev = lastStatsData?.evalRuns?.[0];
   const use = lastStatsData?.usageToday || {};
@@ -273,51 +276,51 @@ function renderDashboard() {
 
   $('kpiGrid').innerHTML = `
     <div class="kpi-card">
-      <span class="kpi-label">📚 知識庫總量</span>
+      <span class="kpi-label">${ICON('book')}知識庫總量</span>
       <span class="kpi-val">${allSources.length} 份</span>
       <span class="kpi-sub">公開 ${pub} ／ 內部 ${stf}（${chunks} 段）</span>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">🗺️ 教學樓平面圖</span>
+      <span class="kpi-label">${ICON('map')}教學樓平面圖</span>
       <span class="kpi-val">${maps} 張</span>
       <span class="kpi-sub">支援問答直出與燈箱放大</span>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">🎯 AI 完整回答率</span>
+      <span class="kpi-label">${ICON('target')}AI 完整回答率</span>
       <span class="kpi-val">${ansRate}</span>
       <span class="kpi-sub">統計最近 ${validCnt} 則有效提問</span>
       <div class="kpi-bar"><span style="width:${ansPct}%"></span></div>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">👍 使用者滿意度</span>
+      <span class="kpi-label">${ICON('thumb-up')}使用者滿意度</span>
       <span class="kpi-val">${satRate}</span>
       <span class="kpi-sub">${satSub}</span>
       <div class="kpi-bar"><span style="width:${satPct}%"></span></div>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">🧩 待補知識缺口</span>
+      <span class="kpi-label">${ICON('puzzle')}待補知識缺口</span>
       <span class="kpi-val">${gapCnt} 則</span>
       <span class="kpi-sub">${gapSub}</span>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">⏱️ 缺口平均補齊</span>
+      <span class="kpi-label">${ICON('clock')}缺口平均補齊</span>
       <span class="kpi-val">${lastStatsData?.avgResolveDays != null ? lastStatsData.avgResolveDays + ' 天' : '—'}</span>
       <span class="kpi-sub">${lastStatsData?.resolvedCount ? `已補齊 ${lastStatsData.resolvedCount} 則（從提問到按「已補充」）` : '按「已補充」後開始統計'}</span>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">✅ 正確率測試</span>
+      <span class="kpi-label">${ICON('check')}正確率測試</span>
       <span class="kpi-val">${ev ? Math.round(ev.passed * 100 / ev.total) + '%' : '—'}</span>
       <span class="kpi-sub">${ev ? `最近一次 ${ev.passed}/${ev.total} 題完全正確（${fmt(ev.created_at)}）` : '尚未執行（控制台按 7）'}</span>
       <div class="kpi-bar"><span style="width:${ev ? Math.round(ev.passed * 100 / ev.total) : 0}%"></span></div>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">⚡ 今日 Gemini 用量</span>
+      <span class="kpi-label">${ICON('bolt')}今日 Gemini 用量</span>
       <span class="kpi-val">${use.generate || 0} 次</span>
-      <span class="kpi-sub">生成 ${use.generate || 0}／約 ${lim.generate}；向量 ${use.embed || 0}／${lim.embed}${warn ? '　⚠️ 接近免費上限' : ''}</span>
+      <span class="kpi-sub">生成 ${use.generate || 0}／約 ${lim.generate}；向量 ${use.embed || 0}／${lim.embed}${warn ? '　' + ICON('alert') + '接近免費上限' : ''}</span>
       <div class="kpi-bar"><span style="width:${Math.min(100, Math.round(Math.max((use.generate || 0) / lim.generate, (use.embed || 0) / lim.embed) * 100))}%"></span></div>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">💡 SECI 經驗筆記</span>
+      <span class="kpi-label">${ICON('bulb')}SECI 經驗筆記</span>
       <span class="kpi-val">${approvedNotes} 則</span>
       <span class="kpi-sub">已入庫（待審核 ${pendingNotes} 則）</span>
     </div>`;
@@ -362,18 +365,18 @@ async function loadStats() {
   renderDashboard();
   $('exportCsv').disabled = !lastLogs.length;
   renderOps(d);
-  const fbText = (d.helpfulYes || d.helpfulNo) ? `；使用者回饋 👍 ${d.helpfulYes || 0}、👎 ${d.helpfulNo || 0}` : '';
+  const fbText = (d.helpfulYes || d.helpfulNo) ? `；使用者回饋 ${ICON('thumb-up')}${d.helpfulYes || 0}、${ICON('thumb-down')}${d.helpfulNo || 0}` : '';
   status('statSummary', `最近 ${d.total} 則提問中，有 ${d.unanswered} 則待補充（部分回答、無資料或回報沒幫到）${d.blocked ? `，攔截 ${d.blocked} 則安全提問` : ''}${fbText}。點問題可看 AI 的回答；補好資料後按「已補充」。`);
-  const label = { full: ['已回答', 'ok'], partial: ['部分回答', 'warn'], none: ['知識缺口', ''], blocked: ['🛡️ 已攔截', 'staff'] };
+  const label = { full: ['已回答', 'ok'], partial: ['部分回答', 'warn'], none: ['知識缺口', ''], blocked: [ICON('shield') + '已攔截', 'staff'] };
   const rows = $('gapOnly').checked ? d.gaps : d.recent;
   $('logList').innerHTML = rows.length ? rows.map(r => {
     const [t, c] = label[r.status] || label.full;
     const isGap = r.status === 'partial' || r.status === 'none' || r.helpful === false;
     const btn = !isGap || r.status === 'blocked' ? '' : r.resolved
       ? `<button class="ghost" data-undo="${r.id}">取消已補</button>`
-      : `<button class="ghost" data-fix="${r.id}">🔗 貼網址補充</button> <button class="ghost" data-res="${r.id}">已補充</button>`;
-    const fb = r.helpful === true ? ' <span class="tag ok">👍 有幫助</span>'
-      : r.helpful === false ? ' <span class="tag">👎 沒幫到</span>' : '';
+      : `<button class="ghost" data-fix="${r.id}">${ICON('link')}貼網址補充</button> <button class="ghost" data-res="${r.id}">已補充</button>`;
+    const fb = r.helpful === true ? ' <span class="tag ok">' + ICON('thumb-up') + '有幫助</span>'
+      : r.helpful === false ? ' <span class="tag">' + ICON('thumb-down') + '沒幫到</span>' : '';
     return `<tr><td><details><summary>${r.role === 'staff' ? '<span class="tag staff">行政</span> ' : ''}${esc(r.question)}</summary><div class="ans">${esc(r.answer || '')}</div></details></td>
       <td><span class="tag ${c}">${r.resolved && r.status !== 'blocked' ? '已補充' : t}</span>${fb}</td><td>${fmt(r.created_at)}</td><td>${btn}</td></tr>`
       + (isGap && !r.resolved && r.status !== 'blocked' ? `<tr id="fix${r.id}" hidden><td colspan="4">
@@ -383,7 +386,7 @@ async function loadStats() {
           <select id="fixAud${r.id}"><option value="public">公開</option><option value="staff">內部</option></select>
           <button class="primary" data-fixgo="${r.id}">匯入並標記已補充</button>
         </div><div class="status" id="fixSt${r.id}"></div></td></tr>` : '');
-  }).join('') : '<tr><td colspan="4" class="status">目前沒有待補的缺口 🎉</td></tr>';
+  }).join('') : '<tr><td colspan="4" class="status">目前沒有待補的缺口 ' + ICON('sparkle') + '</td></tr>';
   document.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => {
     const row = $('fix' + b.dataset.fix);
     row.hidden = !row.hidden;
@@ -475,7 +478,7 @@ async function fixGap(id, btn) {
 function renderOps(d) {
   $('opsPanel').hidden = false;
   const use = d.usageToday || {}, lim = d.usageLimits || { embed: 1000, generate: 1500 };
-  const warmTxt = d.warm ? `｜🔥 報告快取預熱：${d.warm.ready} / ${d.warm.total} 題已就緒` : '';
+  const warmTxt = d.warm ? `｜${ICON('flame')}報告快取預熱：${d.warm.ready} / ${d.warm.total} 題已就緒` : '';
   status('opsSummary', `今天（美西時間，Gemini 額度在台灣時間下午 3–4 點重置）已用：生成 ${use.generate || 0} 次、向量 ${use.embed || 0} 次（免費上限約生成 ${lim.generate}、向量 ${lim.embed}）${warmTxt}。`);
   const runs = d.evalRuns || [];
   $('evalList').innerHTML = runs.length ? runs.map(r => `<tr><td>${fmt(r.created_at)}</td><td>${r.passed}</td><td>${r.partial}</td><td>${r.total}</td></tr>`).join('')
@@ -485,11 +488,11 @@ function renderOps(d) {
   $('nightlyList').innerHTML = nts.length ? nts.map(n => {
     const bad = (n.details || []).filter(x => !x.ok).map(x => `${x.question}：${x.error || ''}`).join('；');
     const avg = (n.details || []).length ? Math.round(n.details.reduce((a, x) => a + (x.ms || 0), 0) / n.details.length / 100) / 10 : 0;
-    return `<tr><td>${fmt(n.created_at)}</td><td>${n.passed === n.total ? '✅' : '⚠️'} ${n.passed} / ${n.total}</td><td>${bad ? esc(bad) : `全部正常，平均 ${avg} 秒`}</td></tr>`;
+    return `<tr><td>${fmt(n.created_at)}</td><td>${n.passed === n.total ? ICON('check') : ICON('alert')} ${n.passed} / ${n.total}</td><td>${bad ? esc(bad) : `全部正常，平均 ${avg} 秒`}</td></tr>`;
   }).join('') : '<tr><td colspan="3" class="status">還沒有紀錄（第一次會在今晚 03:00 執行）</td></tr>';
   const errs = d.errors || [];
   $('errList').innerHTML = errs.length ? errs.map(e => `<tr><td>${fmt(e.created_at)}</td><td>${esc(e.action || '')}</td><td>${esc(e.message || '')}</td></tr>`).join('')
-    : '<tr><td colspan="3" class="status">沒有錯誤 🎉</td></tr>';
+    : '<tr><td colspan="3" class="status">沒有錯誤 ' + ICON('sparkle') + '</td></tr>';
 }
 $('exportCsv').onclick = () => {
   if (!lastLogs.length) return;
@@ -731,7 +734,7 @@ $('fillMaps').onclick = async () => {
       ok++;
     } catch (e) { fail++; console.error(source, e); }
   }
-  status('urlStatus', `極速匯入完成：共 ${ok} 張可用${fail ? `，失敗 ${fail} 張` : '（全校 41 張平面圖已全部就位 🎉）'}`, fail ? 'err' : 'ok');
+  status('urlStatus', `極速匯入完成：共 ${ok} 張可用${fail ? `，失敗 ${fail} 張` : '（全校 41 張平面圖已全部就位 ' + ICON('sparkle') + '）'}`, fail ? 'err' : 'ok');
   $('fillMaps').disabled = false;
   loadSources();
 };

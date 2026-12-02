@@ -8,6 +8,12 @@
 - **資料庫**：Supabase Postgres + pgvector（`supabase/schema.sql`）
 - **模型**：Gemini API（回答）＋ Gemini Embedding（向量檢索）
 
+## 畫面設計
+
+淺色「晨光」與深色「夜色」兩套主題、全部自製 SVG 圖示（不用 emoji）、手機一排平均分配的功能列。顏色變數、圖示清單、版面規則見 **[DESIGN.md](DESIGN.md)**。
+
+![手機版：淺色與夜色](design/mobile-themes.png)
+
 ## 架構
 
 ```

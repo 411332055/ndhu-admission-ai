@@ -11,28 +11,31 @@
 <title>東華大學入學行政 AI 助理</title>
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://krbrxahyebnvjnxievjb.supabase.co" crossorigin>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d9e'/%3E%3Cstop offset='1' stop-color='%23ffad5c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
+<script src="icons.js?v=19"></script>
 <div class="app">
   <header>
-    <span class="links"><a href="#" id="newChat">新對話</a><button type="button" class="link-btn" id="chkBtn" title="115 新生專屬入學檢核清單">✅ 檢核表</button><button type="button" class="link-btn" id="calBtn" title="115 學年度新生重要日程">📅 日程</button><button type="button" class="link-btn" id="contactBtn" title="常用處室一鍵撥號">📞 聯絡</button><button type="button" class="link-btn" id="qrBtn" title="顯示手機掃碼 QR Code">📱 QR</button><a href="staff.html">行政端</a><button type="button" class="link-btn" id="themeBtn" title="切換深色／淺色模式">🌙</button></span>
-    <h1>🎓 東華大學入學行政 AI 助理</h1>
-    <p>第十組｜創新與知識管理　·　回答依據入學行政知識庫</p>
+    <div class="brand">
+      <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg></span>
+      <div class="brand-text"><h1>東華大學入學行政 AI 助理</h1><p>第十組｜創新與知識管理・回答依據入學行政知識庫</p></div>
+    </div>
+    <nav class="links" aria-label="功能"><a href="#" id="newChat" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-chat-plus"/></svg><span>新對話</span></a><button type="button" class="nav-btn link-btn" id="chkBtn" title="115 新生專屬入學檢核清單"><svg class="ic" aria-hidden="true"><use href="#i-checklist"/></svg><span>檢核表</span></button><button type="button" class="nav-btn link-btn" id="calBtn" title="115 學年度重要日程"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span>日程</span></button><button type="button" class="nav-btn link-btn" id="contactBtn" title="常用處室一鍵撥號"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>聯絡</span></button><button type="button" class="nav-btn link-btn" id="qrBtn" title="顯示手機掃碼 QR Code"><svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg><span>QR</span></button><a href="staff.html" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><span>行政端</span></a><button type="button" class="nav-btn link-btn" id="themeBtn" title="切換淺色／夜色" aria-label="切換淺色／夜色"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><span>夜色</span></button></nav>
   </header>
 
   <main id="chat">
     <div class="deadline-banner" id="deadlineBanner" hidden></div>
     <div class="welcome" id="welcome">
-      <div class="welcome-badge">🎓</div>
+      <div class="welcome-badge"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg></div>
       <h2>有什麼入學問題想問？</h2>
       <div class="sub">選擇下方主題快速提問，或直接輸入問題／貼上截圖</div>
       <div class="cat-tabs" id="catTabs">
-        <button type="button" class="cat-tab on" data-cat="admission">📝 招生與報到</button>
-        <button type="button" class="cat-tab" data-cat="fee">💰 學費與補助</button>
-        <button type="button" class="cat-tab" data-cat="map">🗺️ 教學樓與地圖</button>
-        <button type="button" class="cat-tab" data-cat="life">🏠 宿舍與生活</button>
+        <button type="button" class="cat-tab on" data-cat="admission"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg> 招生與報到</button>
+        <button type="button" class="cat-tab" data-cat="fee"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg> 學費與補助</button>
+        <button type="button" class="cat-tab" data-cat="map"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg> 教學樓與地圖</button>
+        <button type="button" class="cat-tab" data-cat="life"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg> 宿舍與生活</button>
       </div>
       <div class="chips" id="welcomeChips">
         <button class="chip">新生報到要準備什麼？</button>
@@ -45,16 +48,16 @@
   <div class="img-preview" id="imgPreview" hidden></div>
   <form class="ask" id="form">
     <input type="file" id="imgFile" accept="image/png,image/jpeg,image/webp" hidden>
-    <button class="img-btn" id="pickImg" type="button" title="上傳圖片提問（也可直接 Ctrl+V 貼上截圖）">📷</button>
-    <button class="img-btn voice-btn" id="voiceBtn" type="button" title="語音提問（點擊說話）">🎙️</button>
+    <button class="img-btn" id="pickImg" type="button" title="上傳圖片提問（也可直接 Ctrl+V 貼上截圖）"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></button>
+    <button class="img-btn voice-btn" id="voiceBtn" type="button" title="語音提問（點擊說話）"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></button>
     <textarea id="q" rows="1" placeholder="輸入問題或貼上截圖…"></textarea>
     <button class="primary" id="send" type="submit">送出</button>
   </form>
   <footer>AI 回答僅供參考，正式規定請以東華大學官方公告為準。</footer>
 </div>
 
-<script src="config.js?v=18"></script>
-<script src="common.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="common.js?v=19"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
 const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, speakAnswer, openChecklistModal, srcPill, readSse, renderDeadlineBanner } = window.APP_UI;
@@ -96,8 +99,8 @@ function bindActions(bubble, answer, logId, turn) {
   bar.className = 'fb';
   if (logId) {
     bar.innerHTML = '<span>這則回答有幫助嗎？</span>'
-      + '<button type="button" data-v="1">👍 有幫助</button>'
-      + '<button type="button" data-v="0">👎 沒幫到</button>';
+      + '<button type="button" data-v="1">' + ICON('thumb-up') + '有幫助</button>'
+      + '<button type="button" data-v="0">' + ICON('thumb-down') + '沒幫到</button>';
     if (turn?.fb !== undefined) {
       bar.querySelectorAll('button[data-v]').forEach(b => {
         b.disabled = true;
@@ -124,21 +127,21 @@ function bindActions(bubble, answer, logId, turn) {
     }
   }
   const sp = document.createElement('button');
-  sp.type = 'button'; sp.className = 'speak-btn'; sp.textContent = '🔊 朗讀';
+  sp.type = 'button'; sp.className = 'speak-btn'; sp.innerHTML = ICON('speaker') + '朗讀';
   sp.onclick = () => speakAnswer(answer, sp);
   bar.appendChild(sp);
   const cp = document.createElement('button');
-  cp.type = 'button'; cp.className = 'copy-btn'; cp.textContent = '📋 複製';
+  cp.type = 'button'; cp.className = 'copy-btn'; cp.innerHTML = ICON('copy') + '複製';
   cp.onclick = async () => {
     try {
       await navigator.clipboard.writeText(answer);
-      cp.textContent = '✅ 已複製';
-      setTimeout(() => cp.textContent = '📋 複製', 1500);
+      cp.innerHTML = ICON('check') + '已複製';
+      setTimeout(() => cp.innerHTML = ICON('copy') + '複製', 1500);
     } catch {}
   };
   bar.appendChild(cp);
   const sh = document.createElement('button');
-  sh.type = 'button'; sh.className = 'share-btn'; sh.textContent = '📤 分享';
+  sh.type = 'button'; sh.className = 'share-btn'; sh.innerHTML = ICON('share') + '分享';
   sh.onclick = () => shareAnswer(turn?.q || '', answer, sh);
   bar.appendChild(sh);
   bubble.appendChild(bar);
@@ -148,11 +151,11 @@ function renderFinal(bubble, question, data, persist = true) {
   let html = md(data.answer);
   if (data.images?.length) html += renderImages(data.images);
   if (data.sources?.length) {
-    html += `<div class="sources"><span>📄 資料來源：</span>${data.sources.map(s => srcPill(s, data.links)).join('')}</div>`;
+    html += `<div class="sources"><span>${ICON('doc')}資料來源：</span>${data.sources.map(s => srcPill(s, data.links)).join('')}</div>`;
   }
   const fups = suggestFollowups(question, data.sources || [], false);
   if (fups.length) {
-    html += `<div class="followups"><span class="followups-label">💡 你可能還想問：</span>${fups.map(f => `<button type="button" class="followup-chip">${esc(f)}</button>`).join('')}</div>`;
+    html += `<div class="followups"><span class="followups-label">${ICON('bulb')}你可能還想問：</span>${fups.map(f => `<button type="button" class="followup-chip">${esc(f)}</button>`).join('')}</div>`;
   }
   bubble.innerHTML = html;
   bindImageCards(bubble);
@@ -174,7 +177,7 @@ async function attachImage(file) {
   if (!file || !file.type.startsWith('image/')) return;
   try {
     pendingImg = await readImage(file);
-    imgPreview.innerHTML = `<img src="${pendingImg.previewUrl}" alt="預覽"><span>已附加圖片（可直接送出或補充問題）</span><button type="button" id="rmImg">✕</button>`;
+    imgPreview.innerHTML = `<img src="${pendingImg.previewUrl}" alt="預覽"><span>已附加圖片（可直接送出或補充問題）</span><button type="button" id="rmImg">${ICON('x')}</button>`;
     imgPreview.hidden = false;
     document.getElementById('rmImg').onclick = clearPendingImg;
     q.focus();
@@ -202,7 +205,7 @@ async function ask(question, retryImg) {
   const stopAnim = startSearchAnim(bubble, { hasImage: !!img, isStaff: false });
   let userStopped = false, acc = '';
   activeStop = () => { userStopped = true; wait.abort(); };
-  send.textContent = '⏹ 停止';
+  send.innerHTML = ICON('stop') + '停止';
   send.classList.add('stop-btn');
   send.type = 'button';
   send.onclick = () => activeStop?.();
@@ -233,7 +236,7 @@ async function ask(question, retryImg) {
     stopAnim();
     if (userStopped) {
       const preview = cleanPreview(acc);
-      bubble.innerHTML = (preview ? md(preview) : '') + '<div class="stopped-note">⏹ 已停止這次回答</div>';
+      bubble.innerHTML = (preview ? md(preview) : '') + '<div class="stopped-note">' + ICON('stop') + '已停止這次回答</div>';
     } else {
       showError(bubble, e, () => {
         userBubble.parentElement.remove();

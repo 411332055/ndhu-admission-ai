@@ -56,11 +56,11 @@ window.APP_UI = (() => {
   function startSearchAnim(bubble, opts = {}) {
     const steps = opts.isStaff
       ? (opts.hasImage
-          ? ['🖼️ 正在判讀圖片並比對內部知識…', '🗂️ 正在查詢相關作業流程與規定…', '✨ 正在為你整理處理步驟與依據…']
-          : ['🔍 正在搜尋內部作業知識與公開規定…', '🗂️ 正在比對處理流程與相關案例…', '✨ 正在為你整理結論與依據…'])
+          ? ['正在判讀圖片並比對內部知識…', '正在查詢相關作業流程與規定…', '正在為你整理處理步驟與依據…']
+          : ['正在搜尋內部作業知識與公開規定…', '正在比對處理流程與相關案例…', '正在為你整理結論與依據…'])
       : (opts.hasImage
-          ? ['🖼️ 正在讀取圖片並比對入學規定…', '📑 正在核對最新簡章與公告條文…', '✨ 正在為你整理貼心重點回覆…']
-          : ['🔍 正在搜尋東華入學知識庫…', '📑 正在比對最新簡章與公告條文…', '✨ 正在為你整理重點回覆…']);
+          ? ['正在讀取圖片並比對入學規定…', '正在核對最新簡章與公告條文…', '正在為你整理貼心重點回覆…']
+          : ['正在搜尋東華入學知識庫…', '正在比對最新簡章與公告條文…', '正在為你整理重點回覆…']);
     let idx = 0;
     bubble.classList.add('searching');
     bubble.innerHTML = `
@@ -107,8 +107,8 @@ window.APP_UI = (() => {
               <button type="button" data-z="reset" title="重設大小">100%</button>
               <button type="button" data-z="in" aria-label="放大">＋</button>
             </span>
-            <a class="lightbox-open" target="_blank" rel="noopener noreferrer">原圖 ↗</a>
-            <button type="button" class="lightbox-close" aria-label="關閉">✕</button>
+            <a class="lightbox-open" target="_blank" rel="noopener noreferrer">原圖 ${ICON('external', 'trail')}</a>
+            <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
           </div>
           <div class="lightbox-body"><img alt="" draggable="false"></div>
           <div class="lightbox-hint">雙指縮放／滾輪縮放・拖曳移動・點兩下快速放大（不會縮放整個網頁）</div>
@@ -220,7 +220,7 @@ window.APP_UI = (() => {
     return `<div class="ans-images">${images.map(it =>
       `<figure class="ans-img-card" data-url="${esc(it.url)}" data-cap="${esc(it.source || '平面圖')}">
         <img src="${esc(it.url)}" alt="${esc(it.source || '平面圖')}" loading="lazy">
-        <figcaption><span>🗺️ ${esc(it.source || '平面圖')}</span><span class="zoom-hint">🔍 點擊放大</span></figcaption>
+        <figcaption><span>${ICON('map')}${esc(it.source || '平面圖')}</span><span class="zoom-hint">${ICON('search')}點擊放大</span></figcaption>
       </figure>`).join('')}</div>`;
   }
   function bindImageCards(root) {
@@ -240,7 +240,7 @@ window.APP_UI = (() => {
     const stopUI = () => {
       listening = false;
       btn.classList.remove('listening');
-      btn.textContent = '🎙️';
+      btn.innerHTML = ICON('mic');
       input.placeholder = origPlaceholder;
     };
     btn.onclick = () => {
@@ -253,8 +253,8 @@ window.APP_UI = (() => {
       rec.onstart = () => {
         listening = true;
         btn.classList.add('listening');
-        btn.textContent = '⏹️';
-        input.placeholder = '🎙️ 請開始說話，說完會自動送出…';
+        btn.innerHTML = ICON('stop');
+        input.placeholder = '請開始說話，說完會自動送出…';
       };
       rec.onresult = e => {
         let interim = '';
@@ -303,17 +303,24 @@ window.APP_UI = (() => {
     const qNorm = norm(question);
     return pool.filter(x => norm(x) !== qNorm).slice(0, 3);
   }
+  function trackHeaderHeight() {
+    const h = document.querySelector('header');
+    if (!h || !window.ResizeObserver) return;
+    new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', h.offsetHeight + 'px')).observe(h);
+  }
+  document.addEventListener('DOMContentLoaded', trackHeaderHeight);
+
   function initTheme(btn) {
     const apply = t => {
       document.documentElement.dataset.theme = t;
       if (btn) {
-        btn.textContent = t === 'dark' ? '☀️' : '🌙';
+        btn.innerHTML = t === 'dark' ? ICON('sun') + '<span>淺色</span>' : ICON('moon') + '<span>夜色</span>';
         btn.title = t === 'dark' ? '切換為淺色（校園綠）' : '切換為夜色（霓虹粉）';
       }
     };
     let saved = '';
     try { saved = localStorage.getItem('ndhu_theme') || ''; } catch {}
-    // 預設夜色主題（粉橘霓虹）；使用者按過 ☀️ 切成淺色才會記住淺色
+    // 預設夜色主題（粉橘霓虹）；使用者按過太陽圖示切成淺色才會記住淺色
     apply(saved === 'light' ? 'light' : 'dark');
     if (btn) {
       btn.onclick = () => {
@@ -332,12 +339,12 @@ window.APP_UI = (() => {
       const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${encodeURIComponent(url)}`;
       m.innerHTML = `
         <div class="qr-card">
-          <h3>📱 手機掃碼開啟 AI 助理</h3>
+          <h3>${ICON('qr')}手機掃碼開啟 AI 助理</h3>
           <p>免安裝 App、免登入，掃描即可直接提問與查平面圖</p>
           <img src="${qrImg}" alt="學生端 QR Code">
           <div class="qr-url">${esc(url)}</div>
           <div class="qr-actions">
-            <button type="button" class="primary" id="qrCopy" style="min-height:38px;padding:0 14px;font-size:.85rem">📋 複製網址</button>
+            <button type="button" class="primary" id="qrCopy" style="min-height:38px;padding:0 14px;font-size:.85rem">${ICON('copy')}複製網址</button>
             <button type="button" class="ghost" id="qrClose">關閉</button>
           </div>
         </div>`;
@@ -346,8 +353,8 @@ window.APP_UI = (() => {
       m.querySelector('#qrCopy').onclick = async e => {
         try {
           await navigator.clipboard.writeText(url);
-          e.target.textContent = '✅ 已複製';
-          setTimeout(() => e.target.textContent = '📋 複製網址', 1500);
+          e.target.innerHTML = ICON('check') + '已複製';
+          setTimeout(() => e.target.innerHTML = ICON('copy') + '複製網址', 1500);
         } catch {}
       };
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) m.hidden = true; });
@@ -366,8 +373,8 @@ window.APP_UI = (() => {
   }
   // 在回答泡泡裡顯示錯誤和「再問一次」按鈕
   function showError(bubble, e, retry) {
-    bubble.innerHTML = `<div class="err-msg">⚠️ ${esc(friendlyError(e))}</div>`
-      + (retry ? '<button type="button" class="retry-btn">🔄 再問一次</button>' : '')
+    bubble.innerHTML = `<div class="err-msg">${ICON('alert')}${esc(friendlyError(e))}</div>`
+      + (retry ? '<button type="button" class="retry-btn">' + ICON('refresh') + '再問一次</button>' : '')
       + '<div class="err-help">急需協助可洽東華大學教務處綜合業務組 <a href="tel:038906143">03-8906143</a></div>';
     const b = bubble.querySelector('.retry-btn');
     if (b) b.onclick = retry;
@@ -399,7 +406,7 @@ window.APP_UI = (() => {
       await navigator.clipboard.writeText(`${text}\n${url}`);
       if (btn) {
         const old = btn.textContent;
-        btn.textContent = '✅ 已複製分享';
+        btn.innerHTML = ICON('check') + '已複製分享';
         setTimeout(() => { btn.textContent = old; }, 1600);
       }
     } catch {}
@@ -422,14 +429,14 @@ window.APP_UI = (() => {
       m.innerHTML = `
         <div class="sheet-card">
           <div class="sheet-head">
-            <h3>📞 東華常用處室電話</h3>
-            <button type="button" class="lightbox-close" aria-label="關閉">✕</button>
+            <h3>${ICON('phone')}東華常用處室電話</h3>
+            <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
           </div>
           <p class="sheet-sub">點擊號碼即可直接撥號（上班時間週一至週五 08:30–17:00）</p>
           <div class="sheet-list">${items.map(([name, desc, tel]) =>
             `<div class="sheet-row">
               <div class="sheet-info"><b>${esc(name)}</b><span>${esc(desc)}</span></div>
-              <a class="tel-pill" href="tel:${tel.replace(/-/g, '')}">📞 ${esc(tel)}</a>
+              <a class="tel-pill" href="tel:${tel.replace(/-/g, '')}">${ICON('phone')}${esc(tel)}</a>
             </div>`).join('')}</div>
         </div>`;
       m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
@@ -481,7 +488,7 @@ window.APP_UI = (() => {
     try { dismissed = localStorage.getItem('ndhu_deadline_dismiss') || ''; } catch {}
     if (!list.length || dismissed === today) { el.hidden = true; return; }
     el.innerHTML = `
-      <div class="deadline-head"><b>⏰ 7 天內到期</b><button type="button" class="deadline-close" aria-label="今天不再顯示">✕</button></div>
+      <div class="deadline-head"><b>${ICON('clock')}7 天內到期</b><button type="button" class="deadline-close" aria-label="今天不再顯示">${ICON('x')}</button></div>
       ${list.map(d => `<button type="button" class="deadline-row" data-q="${esc(d.q)}"><span class="deadline-left${d.left <= 2 ? ' urgent' : ''}">${deadlineLabel(d)}</span><span>${esc(d.title)}（${esc(d.end.slice(5).replace('-', '/'))}）</span><span class="sheet-arrow">›</span></button>`).join('')}
       <p class="deadline-foot">日期依東華 115 學年度校務行事曆，正式以學校公告為準</p>`;
     el.hidden = false;
@@ -508,8 +515,8 @@ window.APP_UI = (() => {
       m.innerHTML = `
         <div class="sheet-card">
           <div class="sheet-head">
-            <h3>📅 115-1 新生重要日程</h3>
-            <button type="button" class="lightbox-close" aria-label="關閉">✕</button>
+            <h3>${ICON('calendar')}115-1 新生重要日程</h3>
+            <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
           </div>
           <p class="sheet-sub">點任一項目可直接問 AI 詳細規定；正式日程以學校行事曆為準</p>
           <p class="sheet-sub"><b>接下來的重要期限</b></p>
@@ -527,7 +534,7 @@ window.APP_UI = (() => {
               <span class="sheet-arrow">›</span>
             </button>`).join('')}</div>
           <div class="sheet-foot">
-            <a href="https://sys.ndhu.edu.tw/AA/calendar/?yd=115" target="_blank" rel="noopener noreferrer">開啟東華 115 學年度完整校務行事曆 ↗</a>
+            <a href="https://sys.ndhu.edu.tw/AA/calendar/?yd=115" target="_blank" rel="noopener noreferrer">開啟東華 115 學年度完整校務行事曆 ${ICON('external', 'trail')}</a>
           </div>
         </div>`;
       m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
@@ -583,12 +590,12 @@ window.APP_UI = (() => {
     const synth = window.speechSynthesis;
     if (speakingBtn === btn && synth.speaking) {
       synth.cancel();
-      if (btn) btn.textContent = '🔊 朗讀';
+      if (btn) btn.innerHTML = ICON('speaker') + '朗讀';
       speakingBtn = null;
       return;
     }
     synth.cancel();
-    if (speakingBtn) speakingBtn.textContent = '🔊 朗讀';
+    if (speakingBtn) speakingBtn.innerHTML = ICON('speaker') + '朗讀';
     const clean = String(text ?? '')
       .replace(/https?:\/\/\S+/g, '')
       .replace(/[*#_`~>\[\]]+/g, ' ')
@@ -600,10 +607,10 @@ window.APP_UI = (() => {
     u.lang = /[a-z]{3,}/i.test(clean) && !/[一-鿿]/.test(clean) ? 'en-US' : 'zh-TW';
     u.rate = 1.02;
     speakingBtn = btn;
-    if (btn) btn.textContent = '⏹ 停止朗讀';
+    if (btn) btn.innerHTML = ICON('stop') + '停止朗讀';
     const done = () => {
       if (speakingBtn === btn) {
-        if (btn) btn.textContent = '🔊 朗讀';
+        if (btn) btn.innerHTML = ICON('speaker') + '朗讀';
         speakingBtn = null;
       }
     };
@@ -619,7 +626,7 @@ window.APP_UI = (() => {
       await navigator.clipboard.writeText(tpl);
       if (btn) {
         const old = btn.textContent;
-        btn.textContent = '✅ 已複製範本';
+        btn.innerHTML = ICON('check') + '已複製範本';
         setTimeout(() => { btn.textContent = old; }, 1700);
       }
     } catch {}
@@ -651,8 +658,8 @@ window.APP_UI = (() => {
       m.innerHTML = `
         <div class="sheet-card">
           <div class="sheet-head">
-            <h3>✅ 115 新生入學檢核表</h3>
-            <button type="button" class="lightbox-close" aria-label="關閉">✕</button>
+            <h3>${ICON('check')}115 新生入學檢核表</h3>
+            <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
           </div>
           <p class="sheet-sub">依身分篩選必辦事項，打勾會自動保存在你的手機裡</p>
           <div class="chk-tabs" id="chkTabs">
@@ -678,14 +685,14 @@ window.APP_UI = (() => {
       const list = filter === 'all' ? ITEMS : ITEMS.filter(it => it.tags.includes(filter));
       const cnt = list.filter(it => done[it.id]).length;
       const pct = list.length ? Math.round((cnt * 100) / list.length) : 0;
-      m.querySelector('#chkStat').textContent = `已完成 ${cnt} / ${list.length} 項（${pct}%）${pct === 100 ? ' 🎉' : ''}`;
+      m.querySelector('#chkStat').innerHTML = `已完成 ${cnt} / ${list.length} 項（${pct}%）${pct === 100 ? ' ' + ICON('sparkle') : ''}`;
       m.querySelector('#chkBar').style.width = `${pct}%`;
       const box = m.querySelector('#chkList');
       box.innerHTML = list.map(it => `
         <div class="sheet-row chk-row ${done[it.id] ? 'is-done' : ''}">
           <label class="chk-label">
             <input type="checkbox" data-id="${esc(it.id)}" ${done[it.id] ? 'checked' : ''}>
-            <span class="sheet-info"><b>${esc(it.title)}</b><span>📅 ${esc(it.date)}</span></span>
+            <span class="sheet-info"><b>${esc(it.title)}</b><span>${ICON('calendar')}${esc(it.date)}</span></span>
           </label>
           <button type="button" class="chk-ask" data-q="${esc(it.q)}">問 AI</button>
         </div>`).join('');
@@ -712,7 +719,7 @@ window.APP_UI = (() => {
   function srcPill(s, links, extra = '') {
     const u = links && links[s];
     return u && /^https:\/\//.test(u)
-      ? `<a class="src-pill src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="打開官方原始文件">${esc(s)} ↗${extra}</a>`
+      ? `<a class="src-pill src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="打開官方原始文件">${esc(s)} ${ICON('external', 'trail')}${extra}</a>`
       : `<span class="src-pill">${esc(s)}${extra}</span>`;
   }
   // 共用 SSE 串流讀取器（學生端與行政端共用，消除重複程式）

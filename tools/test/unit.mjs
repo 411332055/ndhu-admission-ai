@@ -269,5 +269,30 @@ for (const f of ["docs/index.html", "docs/staff.html"]) check(`${f} 用 srcPill 
   check("schema.sql 有 source_watch 與 watch_seed", /create table if not exists source_watch/.test(read("supabase/schema.sql")) && /function watch_seed/.test(read("supabase/schema.sql")));
 }
 
+console.log("\n17. 自製圖示與主題（不用 emoji，每個圖示都存在）");
+{
+  const icons = read("docs/icons.js");
+  const names = new Set([...icons.matchAll(/^\s+'?([a-z-]+)'?: '</gm)].map(m => m[1]));
+  check("圖示組至少 40 個", names.size >= 40, `目前 ${names.size} 個`);
+  const ui = ["docs/index.html", "docs/staff.html", "docs/admin.html", "docs/common.js"];
+  const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{23F0}-\u{23FA}]/u;
+  for (const f of ui) {
+    const bad = read(f).split("\n").filter(l => emoji.test(l) && !/rel="icon"/.test(l) && !/^\s*\/\//.test(l));
+    check(`${f} 畫面上沒有 emoji（改用自製圖示）`, bad.length === 0, bad[0]?.trim().slice(0, 60));
+    const used = [...read(f).matchAll(/ICON\('([a-z-]+)'|href="#i-([a-z-]+)"/g)].map(m => m[1] || m[2]);
+    const missing = [...new Set(used)].filter(n => !names.has(n));
+    check(`${f} 用到的圖示都有畫`, missing.length === 0, missing.join(", "));
+  }
+  for (const f of ["docs/index.html", "docs/staff.html", "docs/admin.html"]) {
+    const h = read(f);
+    check(`${f} 在其他程式之前載入 icons.js`, h.indexOf("icons.js") > -1 && h.indexOf("icons.js") < h.indexOf("common.js"));
+  }
+  const css = read("docs/style.css");
+  for (const v of ["--neon", "--accent-rgb", "--surface", "--pill-bg", "--glass", "--glow", "--link"]) {
+    const n = (css.match(new RegExp(`\\${v}:`, "g")) || []).length;
+    check(`淺色與夜色都有定義 ${v}`, n >= 2, `出現 ${n} 次`);
+  }
+}
+
 console.log(`${fails ? "✗" : "✓"} 單元測試：${passes} 項通過、${fails} 項失敗`);
 process.exit(fails ? 1 : 0);
