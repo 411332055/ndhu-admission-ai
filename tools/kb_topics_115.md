@@ -137,3 +137,18 @@
 - 沒申請放棄卻已繳住宿費：務必在開學第一週內帶【繳費單收據】到學務處生活輔導組辦理退費。
 - English summary: Freshmen apply online at the link above (student ID + birthday). Click "Apply for a Dormitory", then "I want to apply". Check "Application status inquiry" for confirmation. Roommate groups of 1, 2 or 4 (not 3); every member must apply first, then the group admin uses "Create a group" and "Save Group". If you do not need housing, click "Abandon this application"; if you already paid, bring the receipt to the Student Living Services Division in the first week of classes for a refund.
 - 承辦：學務處生活輔導組（宿舍 03-8906212、6213、6217）。
+
+## 115-2 轉系（所）申請：時間、方式與審查時程
+文件：115-2在校生轉系所申請公告
+網址：https://aa.ndhu.edu.tw/p/406-1004-265632,r1064.php
+分類：學籍｜關鍵字：轉系、轉所、轉學程、115-2 轉系、轉系時間、轉系申請系統、備審資料、轉系結果、降轉、學生證換發
+- 對象：想在 115-2 學期轉到其他學系、研究所或學位學程的在校生。轉系所以一次為原則，經核定後不得申請變更或撤銷。
+- 申請期間：115 年 12 月 7 日至 12 月 31 日。
+- 方式：全程線上，不用紙本。到「學生轉系所申請系統」（sys.ndhu.edu.tw/AA/REG/TransferDep/student/login.aspx）填寫轉系志願，並上傳第一、第二志願學系要求的備審資料（PDF，每個檔案 2MB 以內），送出即完成申請。
+- 請和導師諮詢：系統也會寄信給導師與學生安排面談。
+- 需要成績的學系可直接在系統查看，不用交紙本成績單；115-1 成績於 116 年 1 月 17 日前登錄完成，註冊組預計 116 年 1 月 18 日下午 5 點前開放查詢。
+- 審查時程：第一志願（不需成績者，如生醫系、物理系、歷史系、臺灣系、族文系、觀遊系）115 年 12 月 7 日至 116 年 1 月 27 日；第一志願（需成績者）116 年 1 月 19 日至 1 月 22 日；第一志願未通過者由第二志願審查 116 年 1 月 25 日至 1 月 27 日。
+- 結果：因 116 年 2 月 4 日至 14 日春節假期，核准名單預計 116 年 2 月 17 日前公告在教務處公告；只公告核准名單，未核准不另公告。
+- 核准後：學雜費依下載的繳費單繳費，出納組之後多退少補；選課問題洽課務組；可能需換發新學系的悠遊學生證（每張 220 元）；學士班已上傳畢業課規者，須在 116 年 2 月 19 日前到「學士班學程選課輔助及畢業初審系統」重新上傳新學系課規（原設定會自動取消）。
+- 申請降轉低年級者請審慎評估修業規劃、畢業時程與權利義務。
+- 承辦：教務處註冊組 03-890-6112 ~ 6116。

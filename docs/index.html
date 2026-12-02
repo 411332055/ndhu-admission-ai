@@ -12,10 +12,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://krbrxahyebnvjnxievjb.supabase.co" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d9e'/%3E%3Cstop offset='1' stop-color='%23ffad5c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
-<script src="icons.js?v=19"></script>
+<script src="icons.js?v=20"></script>
 <div class="app">
   <header>
     <div class="brand">
@@ -31,17 +31,9 @@
       <div class="welcome-badge"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg></div>
       <h2>有什麼入學問題想問？</h2>
       <div class="sub">選擇下方主題快速提問，或直接輸入問題／貼上截圖</div>
-      <div class="cat-tabs" id="catTabs">
-        <button type="button" class="cat-tab on" data-cat="admission"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg> 招生與報到</button>
-        <button type="button" class="cat-tab" data-cat="fee"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg> 學費與補助</button>
-        <button type="button" class="cat-tab" data-cat="map"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg> 教學樓與地圖</button>
-        <button type="button" class="cat-tab" data-cat="life"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg> 宿舍與生活</button>
-      </div>
-      <div class="chips" id="welcomeChips">
-        <button class="chip">新生報到要準備什麼？</button>
-        <button class="chip">忘記上傳畢業證書怎麼辦？</button>
-        <button class="chip">新生註冊須知有哪些重要事項？</button>
-      </div>
+      <div class="cat-tabs" id="catTabs"></div>
+      <div class="chips" id="welcomeChips"></div>
+      <button type="button" class="topics-all" id="topicsAll"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>瀏覽全部新生主題</button>
     </div>
   </main>
 
@@ -56,11 +48,11 @@
   <footer>AI 回答僅供參考，正式規定請以東華大學官方公告為準。</footer>
 </div>
 
-<script src="config.js?v=19"></script>
-<script src="common.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="common.js?v=20"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
-const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, speakAnswer, openChecklistModal, srcPill, readSse, renderDeadlineBanner } = window.APP_UI;
+const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openTopicsModal, TOPIC_GROUPS, speakAnswer, openChecklistModal, srcPill, readSse, renderDeadlineBanner } = window.APP_UI;
 initTheme(document.getElementById('themeBtn'));
 warmup(URL_);
 document.getElementById('qrBtn').onclick = () => openQrModal();
@@ -256,23 +248,21 @@ async function ask(question, retryImg) {
   }
 }
 
-const WELCOME_CATS = {
-  admission: ['新生報到要準備什麼？', '忘記上傳畢業證書怎麼辦？', '新生註冊須知有哪些重要事項？'],
-  fee: ['學雜費可以怎麼繳？', '就學貸款怎麼申請？', '學雜費減免與獎學金資格？'],
-  map: ['東華校園導覽平面圖', '管理學院平面圖', '人社一館平面圖', '理工二館三樓平面圖', '圖書館三樓平面圖'],
-  life: ['新生宿舍怎麼申請與進住？', '新生體檢要注意什麼？', '怎麼從志學火車站到東華？'],
-};
+// 首頁分類＝主題總覽的 6 組（common.js 的 TOPIC_GROUPS），每組顯示前 5 題
 function bindChips() {
-  chat.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => ask(b.textContent)));
-  chat.querySelectorAll('.cat-tab').forEach(tab => tab.addEventListener('click', () => {
-    chat.querySelectorAll('.cat-tab').forEach(x => x.classList.toggle('on', x === tab));
-    const list = WELCOME_CATS[tab.dataset.cat] || WELCOME_CATS.admission;
-    const box = chat.querySelector('#welcomeChips');
-    if (box) {
-      box.innerHTML = list.map(q => `<button class="chip">${esc(q)}</button>`).join('');
-      box.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => ask(b.textContent)));
-    }
-  }));
+  const tabs = chat.querySelector('#catTabs');
+  const box = chat.querySelector('#welcomeChips');
+  if (!tabs || !box) return;
+  const show = (g) => {
+    tabs.querySelectorAll('.cat-tab').forEach(x => x.classList.toggle('on', x.dataset.cat === g.id));
+    box.innerHTML = g.items.slice(0, 5).map(([, q]) => `<button class="chip">${esc(q)}</button>`).join('');
+    box.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => ask(b.textContent)));
+  };
+  tabs.innerHTML = TOPIC_GROUPS.map(g => `<button type="button" class="cat-tab" data-cat="${g.id}">${ICON(g.icon)}${esc(g.name)}</button>`).join('');
+  tabs.querySelectorAll('.cat-tab').forEach(t => t.addEventListener('click', () => show(TOPIC_GROUPS.find(g => g.id === t.dataset.cat))));
+  show(TOPIC_GROUPS[0]);
+  const all = chat.querySelector('#topicsAll');
+  if (all) all.addEventListener('click', () => openTopicsModal(text => ask(text)));
 }
 document.getElementById('newChat').addEventListener('click', e => {
   e.preventDefault();

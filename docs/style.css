@@ -1552,3 +1552,23 @@ input[type=file]::file-selector-button {
   .cat-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-radius: 18px; }
   .cat-tab { padding: 8px 6px; }
 }
+
+/* 首頁「瀏覽全部新生主題」與主題總覽 */
+.topics-all {
+  display: inline-flex; align-items: center; gap: 2px;
+  margin-top: 14px; padding: 8px 16px;
+  border: 1px dashed var(--pill-line); border-radius: 999px;
+  background: transparent; color: var(--green-dark);
+  font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer;
+}
+.topics-all:hover { background: var(--pill-bg); }
+.topic-group { display: flex; align-items: center; margin: 14px 0 6px; color: var(--text); }
+.topic-group .ic { color: var(--green); }
+@media (max-width: 640px) {
+  .cat-tabs { grid-template-columns: repeat(3, 1fr); }
+}
+/* 彈窗裡有多個清單時整張卡片一起捲動，不要每個清單各自被壓扁（日程、主題總覽） */
+.sheet-card { overflow-y: auto; overscroll-behavior: contain; }
+.sheet-card > .sheet-list { flex-shrink: 0; overflow: visible; }
+.sheet-card > .sheet-head { position: sticky; top: -18px; z-index: 1; background: var(--card); margin: -18px -18px 4px; padding: 18px 18px 6px; border-radius: 22px 22px 0 0; }
+html[data-theme="dark"] .sheet-card > .sheet-head { background: #2a1426; }

@@ -496,6 +496,89 @@ window.APP_UI = (() => {
     el.querySelectorAll('.deadline-row').forEach(b => b.onclick = () => onAsk && onAsk(b.dataset.q));
   }
   // 115 學年度新生重要日程快速總覽（點擊任一項直接問 AI 詳細規定）
+  // 主題總覽：對應知識庫裡依主題整理的文件（tools/kb_handbook_115.md、tools/kb_topics_115.md）。
+  // 首頁分類（WELCOME_CATS）用同樣的分組；新增主題文件時在這裡加一列。
+  const TOPIC_GROUPS = [
+    { id: 'reg', icon: 'checklist', name: '報到註冊', items: [
+      ['新生必辦事項與期限總表', '新生入學有哪些必辦事項？各自什麼時候截止？'],
+      ['學號、學校信箱與密碼', '學校 E-mail 帳號是什麼？預設密碼是什麼？'],
+      ['網路報到與上傳畢業證書', '網路報到要上傳哪些資料？'],
+      ['網路註冊系統（新生與舊生）', '網路註冊系統要完成哪些步驟？收不到手機驗證碼怎麼辦？'],
+      ['研究所與暑轉新生報到', '研究所新生報到要繳交什麼資料？'],
+      ['保留入學資格與休學', '新生不能來讀可以保留入學資格嗎？'],
+      ['復學、休學與退費比例', '休學的話學雜費可以退多少？'],
+      ['註冊須知承辦窗口', '註冊組各學院的承辦人電話是多少？'],
+    ] },
+    { id: 'fee', icon: 'coin', name: '學費補助', items: [
+      ['繳費單下載與繳費方式', '學雜費繳費單怎麼下載？可以用什麼方式繳？'],
+      ['研究所繳費項目與延誤註冊', '研究所要繳哪些費用？沒在期限內註冊會怎樣？'],
+      ['就學貸款', '就學貸款怎麼申請？要準備什麼？'],
+      ['學雜費減免與助學資源', '哪些人可以申請學雜費減免？什麼時候申請？'],
+    ] },
+    { id: 'dorm', icon: 'home', name: '宿舍', items: [
+      ['宿舍申請、費用與住宿 Q&A', '新生宿舍怎麼申請？一學期多少錢？'],
+      ['宿舍系統操作與綁定室友', '宿舍申請系統怎麼操作？怎麼跟同學綁定室友？'],
+      ['研究所與舊生宿舍', '研究所新生宿舍什麼時候申請？什麼時候入住？'],
+      ['宿舍地址與包裹收件', '寄包裹到宿舍地址要怎麼寫？'],
+    ] },
+    { id: 'course', icon: 'book', name: '選課學業', items: [
+      ['選課時間與規定', '新生選課什麼時候？停修跟退選差在哪？'],
+      ['學分抵免', '學分抵免怎麼申請？'],
+      ['畢業學分與課程架構', '畢業要修幾學分？校核心課程有哪些？'],
+      ['英語分級與跨域自主學習', '英文分級要怎麼填？跨域自主學習要幾小時？'],
+      ['成績、GPA 與學習資源', '成績怎麼查？GPA 怎麼算？'],
+      ['研究所選課、抵免、兵役', '研究所新生選課時間是什麼時候？'],
+    ] },
+    { id: 'life', icon: 'map', name: '生活交通', items: [
+      ['入學活動與暑期先修', '新生入學活動有哪些？什麼時候？'],
+      ['公車、火車與校內 ATM', '怎麼從花蓮火車站或志學車站到東華？'],
+      ['車輛識別證與停車規則', '機車進校園要怎麼申請識別證？'],
+      ['周邊美食與生活圈', '東華附近哪裡可以吃飯？'],
+      ['校園導覽平面圖', '東華校園導覽平面圖'],
+    ] },
+    { id: 'rights', icon: 'shield', name: '權益電話', items: [
+      ['兵役緩徵與儘後召集', '新生兵役緩徵要怎麼申請？'],
+      ['健康檢查、團保、學生會費', '新生健康檢查要注意什麼？團保一定要繳嗎？'],
+      ['學生權益與支持管道', '遇到霸凌或詐騙可以找誰？家長可以查成績嗎？'],
+      ['新生常用聯絡電話', '新生辦事常用的單位電話有哪些？'],
+      ['各學院與學系電話', '我的系辦電話是多少？'],
+    ] },
+  ];
+  function topicCount() { return TOPIC_GROUPS.reduce((n, g) => n + g.items.length, 0); }
+
+  function openTopicsModal(onAsk) {
+    let m = document.getElementById('ndhu-topics-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'ndhu-topics-modal';
+      m.className = 'lightbox';
+      m.innerHTML = `
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3>${ICON('book')}新生主題總覽</h3>
+            <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
+          </div>
+          <p class="sheet-sub">依《115 新生入學手冊》與註冊須知整理成 ${topicCount()} 個主題，點一下就幫你問 AI</p>
+          ${TOPIC_GROUPS.map(g => `
+            <p class="sheet-sub topic-group">${ICON(g.icon)}<b>${esc(g.name)}</b></p>
+            <div class="sheet-list">${g.items.map(([t, q]) =>
+              `<button type="button" class="sheet-row sheet-btn" data-q="${esc(q)}">
+                <span class="sheet-info"><b>${esc(t)}</b><span>${esc(q)}</span></span>
+                <span class="sheet-arrow">›</span>
+              </button>`).join('')}</div>`).join('')}
+        </div>`;
+      m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
+      m.querySelector('.lightbox-close').onclick = () => { m.hidden = true; };
+      m.querySelectorAll('.sheet-btn').forEach(b => b.onclick = () => {
+        m.hidden = true;
+        if (onAsk) onAsk(b.dataset.q);
+      });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) m.hidden = true; });
+      document.body.appendChild(m);
+    }
+    m.hidden = false;
+  }
+
   function openScheduleModal(onAsk) {
     let m = document.getElementById('ndhu-schedule-modal');
     if (!m) {
@@ -752,5 +835,5 @@ window.APP_UI = (() => {
   }
   // 離開頁面時自動停止語音朗讀
   window.addEventListener('pagehide', () => { try { window.speechSynthesis?.cancel(); } catch {} });
-  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, speakAnswer, copyStudentReply, openChecklistModal, srcPill, readSse, renderDeadlineBanner, upcomingDeadlines };
+  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openTopicsModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, readSse, renderDeadlineBanner, upcomingDeadlines };
 })();
