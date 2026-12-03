@@ -31,6 +31,9 @@
   --err: #b3261e;
   --err-soft: #fdecea;
   --focus: 0 0 0 3px rgba(214, 51, 108, 0.28);
+  --ios-rim: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --ios-grabber: rgba(70, 20, 50, 0.22);
+  --ios-spring: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1572,3 +1575,115 @@ input[type=file]::file-selector-button {
 .sheet-card > .sheet-list { flex-shrink: 0; overflow: visible; }
 .sheet-card > .sheet-head { position: sticky; top: -18px; z-index: 1; background: var(--card); margin: -18px -18px 4px; padding: 18px 18px 6px; border-radius: 22px 22px 0 0; }
 html[data-theme="dark"] .sheet-card > .sheet-head { background: #2a1426; }
+
+/* ── iOS 原生質感與微互動升級（v23，共用變數相容晨光與夜色） ── */
+html[data-theme="dark"] {
+  --ios-rim: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --ios-grabber: rgba(255, 230, 242, 0.28);
+}
+
+/* 液態玻璃高光邊緣與深毛玻璃 */
+header {
+  backdrop-filter: saturate(200%) blur(24px);
+  -webkit-backdrop-filter: saturate(200%) blur(24px);
+  box-shadow: var(--ios-rim), 0 1px 0 var(--line);
+}
+form.ask, .panel, .deadline-banner, .kpi-card {
+  box-shadow: var(--ios-rim), var(--shadow-sm);
+}
+.bubble {
+  border-radius: 8px 20px 20px 20px;
+  box-shadow: var(--ios-rim), var(--shadow-sm);
+}
+.msg.user .bubble {
+  border-radius: 20px 20px 6px 20px;
+}
+
+/* iOS Spring 彈性按壓回饋 */
+header .links .nav-btn,
+.cat-tab,
+.examples button,
+.tabs button,
+.fb button,
+.src-pill,
+.followup-chip,
+.topics-all,
+.sheet-btn,
+button.primary,
+button.ghost {
+  transition: transform .22s var(--ios-spring), background .18s ease, border-color .18s ease, box-shadow .2s ease, opacity .16s ease;
+}
+header .links .nav-btn:active,
+.cat-tab:active,
+.examples button:active,
+.tabs button:active,
+.fb button:active,
+.src-pill:active,
+.followup-chip:active,
+.topics-all:active,
+button.ghost:active:not(:disabled) {
+  transform: scale(0.96);
+  opacity: 0.86;
+}
+.sheet-btn:active {
+  background: var(--green-soft);
+  transform: scale(0.99);
+}
+
+/* iOS 分段控制器底槽與 Inset Grouped 清單細節 */
+.cat-tabs {
+  padding: 4px;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-line);
+  box-shadow: inset 0 1px 2px rgba(var(--ink-rgb), 0.06);
+}
+.cat-tab.on, .tabs button.on {
+  box-shadow: var(--ios-rim), 0 4px 14px var(--glow);
+}
+.sheet-list {
+  border-radius: 18px;
+  box-shadow: var(--ios-rim);
+}
+.sheet-row {
+  min-height: 48px;
+}
+
+/* 彈窗進場動畫與手機端 iOS 原生 Bottom Sheet 底部抽屜 + Grabber 小橫條 */
+@keyframes sheetSpringIn {
+  from { opacity: 0; transform: translateY(28px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.lightbox:not([hidden]) .sheet-card {
+  animation: sheetSpringIn .34s var(--ios-spring) both;
+  box-shadow: var(--ios-rim), 0 24px 64px rgba(0, 0, 0, 0.36);
+}
+@media (max-width: 640px) {
+  .lightbox:has(.sheet-card) {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .lightbox .sheet-card {
+    width: 100%;
+    max-width: 100%;
+    max-height: 86dvh;
+    border-radius: 26px 26px 0 0;
+    border-bottom: 0;
+    padding: 10px 16px max(18px, env(safe-area-inset-bottom));
+  }
+  .lightbox .sheet-card::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 4.5px;
+    border-radius: 999px;
+    background: var(--ios-grabber);
+    margin: 0 auto 10px;
+    flex-shrink: 0;
+  }
+  .lightbox .sheet-card > .sheet-head {
+    top: -10px;
+    margin: -10px -16px 6px;
+    padding: 12px 16px 8px;
+    border-radius: 26px 26px 0 0;
+  }
+}
