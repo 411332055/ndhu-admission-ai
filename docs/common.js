@@ -251,7 +251,7 @@ window.APP_UI = (() => {
     if (!Array.isArray(images) || !images.length) return '';
     return `<div class="ans-images">${images.map(it =>
       `<figure class="ans-img-card" data-url="${esc(it.url)}" data-cap="${esc(it.source || '平面圖')}">
-        <img src="${esc(it.url)}" alt="${esc(it.source || '平面圖')}" loading="lazy">
+        <img src="${esc(it.url)}" alt="${esc(it.source || '平面圖')}" loading="lazy" decoding="async">
         <figcaption><span>${ICON('map')}${esc(it.source || '平面圖')}</span><span class="zoom-hint">${ICON('search')}點擊放大</span></figcaption>
       </figure>`).join('')}</div>`;
   }
@@ -925,7 +925,9 @@ window.APP_UI = (() => {
   async function readSse(r, wait, onDelta) {
     const reader = r.body.getReader();
     const dec = new TextDecoder();
-    let buf = '', acc = '', doneData = null;
+    let buf = '', acc = '', doneData = null, rafId = 0;
+    const flush = () => { rafId = 0; if (onDelta && acc) onDelta(acc); };
+    const schedule = () => { if (!rafId && onDelta) rafId = requestAnimationFrame(flush); };
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
@@ -938,14 +940,16 @@ window.APP_UI = (() => {
         const ev = JSON.parse(line.slice(5).trim());
         if (ev.type === 'delta') {
           acc += ev.text;
-          if (onDelta) onDelta(acc);
+          schedule();
         } else if (ev.type === 'done') {
           doneData = ev;
         } else if (ev.type === 'error') {
+          if (rafId) cancelAnimationFrame(rafId);
           throw new Error(ev.error);
         }
       }
     }
+    if (rafId) { cancelAnimationFrame(rafId); flush(); }
     if (!doneData) throw new Error('連線中斷，請再試一次');
     return doneData;
   }

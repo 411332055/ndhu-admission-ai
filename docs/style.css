@@ -1782,3 +1782,9 @@ form.ask button.primary.is-empty {
   .fb .copy-btn { margin-left: 0; }
   .chk-filters button { padding: 6px 4px; font-size: .74rem; white-space: nowrap; }
 }
+
+/* ── 渲染流暢度與無障礙減動優化（v28） ── */
+.msg, .panel, .sheet-list { contain: layout style; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

@@ -10,7 +10,7 @@
 
 ## 畫面設計
 
-淺色「晨光」與深色「夜色」兩套主題、全部自製 SVG 圖示（不用 emoji）、手機一排平均分配的功能列。顏色變數、圖示清單、版面規則見 **[DESIGN.md](DESIGN.md)**。
+淺色「晨光」與深色「夜色」兩套主題、全部自製 SVG 圖示（不用 emoji）、iOS 原生底部抽屜（Bottom Sheet）分類工具選單、37 主題即時搜尋、14 個東華官方系統「快速前往」連結膠囊與 60fps 串流渲染。顏色變數、圖示清單、版面規則見 **[DESIGN.md](DESIGN.md)**。
 
 ![手機版：淺色與夜色](design/mobile-themes.png)
 
@@ -37,12 +37,15 @@
 3. 把 `docs/config.js` 的 `FUNCTION_URL` 換成 `https://<project-ref>.supabase.co/functions/v1/chat`
 4. GitHub repo → Settings → Pages → Branch `main`、資料夾 `/docs`
 
-## 自動檢查
+## 自動檢查與每日巡邏
 
-每次推送到 GitHub 都會自動跑兩項檢查，在 GitHub 的提交旁邊看到綠色勾勾就是通過，紅色叉叉就是有東西壞了：
+每次推送到 GitHub 都會自動跑三項檢查，在 GitHub 的提交旁邊看到綠色勾勾就是通過，紅色叉叉就是有東西壞了：
 
-- `tools/check.js`：程式語法、版本號、有沒有不小心把密碼或 API 金鑰寫進程式。
+- `tools/check.js`：程式語法、三頁版本號一致、有沒有不小心把密碼或 API 金鑰寫進程式。
+- `tools/test/unit.mjs`：229 項單元測試，把關安全攔截、個資遮蔽、切段、主題卡格式、詳略去重與平面圖精準匹配。
 - `tools/test/browser-test.mjs`：用假的後端在模擬手機上把三個頁面跑一遍（不會用到 Gemini 額度）。
+
+此外，GitHub Actions 每天台灣時間 09:17 會自動喚醒資料庫並巡邏東華四大官方公告板，發現新公告自動比對詳細度「留詳細、刪舊版」；每週一自動備份公開知識庫。
 
 ## 注意
 
