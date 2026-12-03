@@ -18,6 +18,7 @@ const HANDBOOK_URL = "https://aa.ndhu.edu.tw/var/file/4/1004/attach/65/pta_15460
 
 // 把 md 檔拆成 [{ source, text }]，格式和資料庫裡現有的完全一樣
 export function parseTopics(md) {
+  md = md.replace(/\r\n/g, "\n");
   const out = [];
   for (const sec of md.split("\n## ").slice(1)) {
     const [titleLine, ...rest] = sec.split("\n");

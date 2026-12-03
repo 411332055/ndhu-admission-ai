@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 
 const root = new URL("../../", import.meta.url);
-const read = (p) => readFileSync(new URL(p, root), "utf8");
+const read = (p) => readFileSync(new URL(p, root), "utf8").replace(/\r\n/g, "\n");
 const src = read("supabase/functions/chat/index.ts");
 
 let fails = 0, passes = 0;
@@ -165,7 +165,7 @@ for (const f of ["docs/index.html", "docs/staff.html"]) check(`${f} 用 srcPill 
 
 // 13. 公開動作（不用密碼）不能被拿來塞內容或狂耗額度
 {
-  const pub = ["health", "export_public", "process_queue", "rechunk_step", "warm_step", "staged_step", "nightly_check", "watch_step"];
+  const pub = ["health", "export_public", "process_queue", "rechunk_step", "warm_step", "staged_step", "nightly_check", "watch_step", "bulletin_step"];
   const routerStart = src.indexOf("Deno.serve(");
   const authAt = src.indexOf("rejectAuth", routerStart);
   for (const a of pub) {
@@ -175,6 +175,7 @@ for (const f of ["docs/index.html", "docs/staff.html"]) check(`${f} 用 srcPill 
     check(`公開動作 ${a} 不讀使用者送來的內容`, !/body\.(text|source|url|question|data|content)/.test(line));
   }
   check("nightly_check 有全站次數限制", /allowRequest\("nightly_check"/.test(src));
+  check("bulletin_step 有全站次數限制且保護期暫停", /allowRequest\("bulletin_step"/.test(src) && /async function bulletinStep\(\) \{\s*if \(inReportFreeze\(\)\)/.test(src));
   check("export_public 有次數限制", /allowRequest\(`export:/.test(src));
   check("export_public 只匯出公開資料", /async function exportPublic[\s\S]{0,400}\.eq\("audience", "public"\)/.test(src));
 }
@@ -292,6 +293,53 @@ console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字"
   }
   const tp = read("tools/kb_topics_115.md").split("\n## ").slice(1);
   check("其他長文件主題整理每份都有文件、官方網址、分類、關鍵字", tp.length >= 5 && tp.every(s => /\n文件：.+\n網址：https?:\/\/\S+\n分類：.+｜關鍵字：.+\n/.test(s)), tp.find(s => !/\n網址：https?:/.test(s))?.split("\n")[0]);
+}
+
+// 19. 校網新公告巡邏與詳略去重：新公告更詳細時刪舊版、現有更詳細時保留現有、法規底座不誤刪
+{
+  const bulCode = [
+    grab(/^const WATCH_NOISE = .*;$/m, "WATCH_NOISE"),
+    grab(/^const BULLETIN_SKIP_TITLE = .*;$/m, "BULLETIN_SKIP_TITLE"),
+    grab(/^const BULLETIN_KEEP_TITLE = .*;$/m, "BULLETIN_KEEP_TITLE"),
+    grab(/^const PROTECTED_SOURCE = .*;$/m, "PROTECTED_SOURCE"),
+    fnBlock("extractBulletinLinks")
+      .replace("(html: string, baseUrl: string)", "(html, baseUrl)")
+      .replace("const out: { title: string; url: string }[] = [];", "const out = [];")
+      .replace("const seen = new Set<string>();", "const seen = new Set();")
+      .replace("let m: RegExpExecArray | null;", "let m;"),
+    fnBlock("bulletinDetailScore").replace("(text: string)", "(text)"),
+    fnBlock("extractSemTag").replace("(s: string)", "(s)"),
+    fnBlock("decideBulletinMerge")
+      .replace("(newTitle: string, newText: string, oldSource: string, oldText: string, sameTopic: boolean, isAmendment = false)", "(newTitle, newText, oldSource, oldText, sameTopic, isAmendment = false)")
+      .replaceAll(" as const", ""),
+    "return { extractBulletinLinks, bulletinDetailScore, decideBulletinMerge };",
+  ].join("\n");
+  const bul = new Function(bulCode)();
+  const sampleHtml = `
+    <a href="/p/406-1004-270001,r1064.php">【註冊組】115-2學期學生註冊須知公告</a>
+    <a href="/p/406-1004-270002,r1064.php">誠徵專任教師公告（徵聘）</a>
+    <a href="https://evil.example.com/p/406-1004-270003.php">115-2學期新生註冊須知</a>`;
+  const links = bul.extractBulletinLinks(sampleHtml, "https://aa.ndhu.edu.tw/p/403-1004-1064-1.php");
+  check("校網公告抓取只收東華網址且過濾徵聘雜訊", links.length === 1 && links[0].url === "https://aa.ndhu.edu.tw/p/406-1004-270001,r1064.php");
+
+  const detailed = "115-2註冊須知\n一、繳費時間：116年1月25日至2月22日，代收類別111332。\n二、選課時間：2月22日至3月2日，洽課務組 03-8906122，學分上限 25 學分。\n三、就學貸款：請於 2/22 前送生輔組 03-8906221。";
+  const brief = "提醒同學記得在期限前完成 115-2 註冊繳費手續。";
+  check("詳細度計分：含日期電話條列的詳細版高於簡略提醒", bul.bulletinDetailScore(detailed) > bul.bulletinDetailScore(brief) * 2);
+
+  const r1 = bul.decideBulletinMerge("115-2註冊須知完整說明", detailed, "教務處公告：115-2註冊簡短提醒", brief, true, false);
+  check("重複且新公告更詳細 → 匯入新版並刪掉舊資訊", r1.action === "replace_old");
+
+  const r2 = bul.decideBulletinMerge("115-2註冊提醒", brief, "教務處公告：115-2註冊須知完整說明", detailed, true, false);
+  check("重複但現有資料更詳細 → 保留現有詳細資料", r2.action === "keep_old");
+
+  const r3 = bul.decideBulletinMerge("115-2註冊繳費期限延長公告", "原訂 2/22 截止延長至 3/1，洽 03-8906112。", "教務處公告：115-2註冊須知完整說明", detailed, true, true);
+  check("期限延長異動短公告 → 補充入庫且不刪原詳細版", r3.action === "supplement");
+
+  const r4 = bul.decideBulletinMerge("休學退費詳細說明", detailed + detailed, "國立東華大學學則", brief, true, false);
+  check("核心法規與手冊底座受保護不會被自動刪除", r4.action === "insert");
+
+  const r5 = bul.decideBulletinMerge("115-2學期學生學雜費減免申請", detailed, "115-1學生就學優待減免學雜費申請(生活輔導組)", detailed, true, false);
+  check("新學期公告（115-2 vs 115-1）視為新資料直接新增、不誤刪上學期紀錄", r5.action === "insert");
 }
 
 console.log("\n17. 自製圖示與主題（不用 emoji，每個圖示都存在）");

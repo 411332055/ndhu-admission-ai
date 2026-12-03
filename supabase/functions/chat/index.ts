@@ -1111,7 +1111,7 @@ async function stats() {
 // 維運摘要：今天的 Gemini 用量、最近錯誤、正確率測試紀錄、缺口補齊速度、報告預熱進度
 async function opsSummary() {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
-  const [u, e, ev, rs, w, nc, sw] = await Promise.all([
+  const [u, e, ev, rs, w, nc, sw, bul] = await Promise.all([
     sb.from("usage_daily").select("day, kind, calls").gte("day", new Date(Date.now() - 7 * 86400_000).toISOString().slice(0, 10)).order("day", { ascending: false }),
     sb.from("error_logs").select("created_at, action, message").order("id", { ascending: false }).limit(20),
     sb.from("eval_runs").select("id, created_at, total, passed, partial").order("id", { ascending: false }).limit(10),
@@ -1119,6 +1119,7 @@ async function opsSummary() {
     sb.from("warm_queue").select("ok, warmed_at"),
     sb.from("nightly_checks").select("created_at, passed, total, details").order("id", { ascending: false }).limit(7),
     sb.from("source_watch").select("source, url, audience, checked_at, changed, changed_at, error, fail_count"),
+    sb.from("app_cache").select("value").eq("key", "bulletin_sync").maybeSingle(),
   ]);
   const usageToday: Record<string, number> = {};
   for (const r of u.data ?? []) if (r.day === today) usageToday[r.kind] = r.calls;
@@ -1132,6 +1133,7 @@ async function opsSummary() {
     warm: { total: warmRows.length, ready: warmReady },
     nightly: nc.data ?? [],
     watch: sw.data ?? [],
+    bulletin: bul.data?.value ?? null,
   };
 }
 
@@ -1405,6 +1407,260 @@ async function watchAck(source: string) {
   return json({ ok: true });
 }
 
+// 校網新公告自動巡邏（每 3 天由 GitHub Actions 觸發 bulletin_step）：
+// 巡邏東華教務處、新生專區、生輔組、招生網最新公告列表；發現與入學／教務相關的新公告時自動抓取內容。
+// 若與現有公開知識庫同主題重複，比較「詳細度分數」：新公告更詳細就匯入並刪掉舊資訊；現有資料更詳細就保留現有（期限延長／異動除外）。
+const BULLETIN_BOARDS = [
+  { unit: "教務處公告", url: "https://aa.ndhu.edu.tw/p/403-1004-1064-1.php" },
+  { unit: "新生專區公告", url: "https://rc135.ndhu.edu.tw/" },
+  { unit: "學務處生輔組公告", url: "https://osa.ndhu.edu.tw/p/403-1005-408-1.php" },
+  { unit: "招生資訊網公告", url: "https://exam.ndhu.edu.tw/p/403-1104-2523-1.php" },
+];
+const BULLETIN_MAX_PER_RUN = 3;
+const BULLETIN_SKIP_TITLE = /(徵聘|誠徵|招聘|招標|採購|決標|報廢|教評會|教師升等|計畫徵求|研討會徵稿|廠商)/;
+const BULLETIN_KEEP_TITLE = /(新生|入學|註冊|選課|加退選|加簽|停修|抵免|轉系|轉學|休學|復學|退學|學雜費|繳費|減免|就學貸款|學貸|獎助|獎學金|弱勢|宿舍|住宿|床位|健檢|健康檢查|體檢|兵役|緩徵|學生證|在學證明|成績|畢業|雙主修|輔系|學程|行事曆|車證|簡章|報到|放榜)/;
+const PROTECTED_SOURCE = /(學則|辦法|要點|細則|準則|規則|規定|標準|校系分則|學系分則|共同規定|平面圖|地圖|配置圖|115新生入學手冊｜|行政經驗：)/;
+const AMENDMENT_RE = /(延長|順延|更正|異動|改期|調整時間|補充說明|修正公告)/;
+
+function extractBulletinLinks(html: string, baseUrl: string) {
+  const out: { title: string; url: string }[] = [];
+  const seen = new Set<string>();
+  const re = /<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html)) !== null) {
+    let u = "";
+    try { u = new URL(m[1].replace(/&amp;/g, "&").trim(), baseUrl).href.split("#")[0]; } catch { continue; }
+    if (!/^https?:\/\/([a-z0-9-]+\.)?ndhu\.edu\.tw\/p\/40[46]-[0-9-]+[^"'\s<>]*\.php$/i.test(u)) continue;
+    if (seen.has(u)) continue;
+    const title = m[2].replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+    if (title.length < 6 || title.length > 160) continue;
+    if (BULLETIN_SKIP_TITLE.test(title) || !BULLETIN_KEEP_TITLE.test(title)) continue;
+    seen.add(u);
+    out.push({ title, url: u });
+  }
+  return out;
+}
+
+function bulletinDetailScore(text: string) {
+  const clean = String(text ?? "")
+    .replace(/^【[^】\n]{1,120}】\s*/gm, "")
+    .replace(/^[（(]原始網址[:：][^\n）)]+[）)]\s*/gm, "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !WATCH_NOISE.test(l) && !/^[A-Za-z0-9\s.,:;()'"/-]{20,}$/.test(l))
+    .join("\n");
+  const cjk = (clean.match(/[\u4e00-\u9fff]/g) ?? []).length;
+  const dates = (clean.match(/\d{1,2}\s*[\/月.]\s*\d{1,2}/g) ?? []).length;
+  const phones = (clean.match(/890-?\d{4}|分機\s*\d{4}/g) ?? []).length;
+  const nums = (clean.match(/\d[\d,]*\s*(元|學分|%|名|小時|週|天|頁|科)/g) ?? []).length;
+  const bullets = (clean.match(/^(\s*[-•*]|[一二三四五六七八九十]+、|\([一二三四五六七八九十\d]+\)|\d+[.、])/gm) ?? []).length;
+  return cjk + dates * 25 + phones * 20 + nums * 15 + bullets * 15;
+}
+
+function extractSemTag(s: string) {
+  const m = String(s ?? "").match(/\b(11[4-9])\s*[-學年]{0,3}\s*第?\s*([12一二])\s*學期|\b(11[4-9]-[12])\b/);
+  if (m) {
+    if (m[3]) return m[3];
+    return `${m[1]}-${m[2] === "一" ? "1" : m[2] === "二" ? "2" : m[2]}`;
+  }
+  const y = String(s ?? "").match(/(11[4-9])\s*學年度/);
+  return y ? y[1] : "";
+}
+
+function decideBulletinMerge(newTitle: string, newText: string, oldSource: string, oldText: string, sameTopic: boolean, isAmendment = false) {
+  const newScore = bulletinDetailScore(newText);
+  const oldScore = bulletinDetailScore(oldText);
+  if (!sameTopic || !oldSource) {
+    return { action: "insert" as const, reason: "資料庫尚無此公告，新增匯入", newScore, oldScore: 0 };
+  }
+  const semNew = extractSemTag(newTitle + " " + newText.slice(0, 300));
+  const semOld = extractSemTag(oldSource + " " + oldText.slice(0, 300));
+  if (semNew && semOld && semNew !== semOld && semNew > semOld) {
+    return { action: "insert" as const, reason: `新學期／新年度公告（${semNew}，舊資料為 ${semOld}），新增匯入`, newScore, oldScore };
+  }
+  if (isAmendment && newScore < oldScore) {
+    return { action: "supplement" as const, reason: "屬於期限延長／異動補充公告，新增補充並保留原詳細資料", newScore, oldScore };
+  }
+  if (newScore >= oldScore) {
+    if (PROTECTED_SOURCE.test(oldSource)) {
+      return { action: "insert" as const, reason: "新公告較詳細，新增匯入（舊來源為核心法規／手冊底座故一併保留）", newScore, oldScore };
+    }
+    return { action: "replace_old" as const, reason: "與舊資訊重複且新公告更詳細，匯入新版並刪除舊資訊", newScore, oldScore };
+  }
+  return { action: "keep_old" as const, reason: "資料庫現有資料更詳細，保留現有詳細資料、略過簡略重複公告", newScore, oldScore };
+}
+
+async function fetchBulletinContent(url: string) {
+  if (!isSafePublicUrl(url)) throw new Error("非公開網址");
+  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (NDHU-KM-course-project)" }, signal: AbortSignal.timeout(18_000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const html = new TextDecoder("utf-8").decode(new Uint8Array(await r.arrayBuffer()));
+  let text = htmlToText(html);
+  // 若公告網頁本身很短且附有單一東華 PDF 附件（如「註冊須知請見附件」），順便轉錄附件讓內容完整詳細
+  const pdfMatch = html.match(/href=["']([^"']+\.pdf)["']/i);
+  if (text.length < 450 && pdfMatch) {
+    try {
+      const pdfUrl = new URL(pdfMatch[1].replace(/&amp;/g, "&"), url).href;
+      if (/^https?:\/\/([a-z0-9-]+\.)?ndhu\.edu\.tw\//i.test(pdfUrl)) {
+        const pr = await fetch(pdfUrl, { headers: { "User-Agent": "Mozilla/5.0 (NDHU-KM-course-project)" }, signal: AbortSignal.timeout(20_000) });
+        if (pr.ok) {
+          const pbuf = new Uint8Array(await pr.arrayBuffer());
+          if (pbuf.length > 100 && pbuf.length <= 6 * 1024 * 1024) {
+            const out = await gemini(`models/${GEMINI_MODEL}:generateContent`, {
+              contents: [{ role: "user", parts: [
+                { inlineData: { mimeType: "application/pdf", data: toBase64(pbuf) } },
+                { text: "請把這份文件的內容完整轉成繁體中文純文字。逐字保留所有日期、時間、金額、名額、電話、網址與單位名稱；表格用「 | 」分隔；不要摘要或省略。" },
+              ] }],
+              generationConfig: { temperature: 0, maxOutputTokens: 16384 },
+            });
+            const ptxt = (out?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? "").join("") ?? "").trim();
+            if (ptxt.length > 60) text += `\n\n【附件全文】（${pdfUrl}）\n${ptxt}`;
+          }
+        }
+      }
+    } catch {}
+  }
+  return text;
+}
+
+async function bulletinStep() {
+  if (inReportFreeze()) return json({ ok: true, paused: "report_freeze" });
+  const { data: cached } = await sb.from("app_cache").select("value").eq("key", "bulletin_sync").maybeSingle();
+  const state: { initialized: boolean; lastCheckedAt: string | null; seenUrls: string[]; logs: any[] } = cached?.value && typeof cached.value === "object"
+    ? { initialized: !!cached.value.initialized, lastCheckedAt: cached.value.lastCheckedAt ?? null, seenUrls: Array.isArray(cached.value.seenUrls) ? cached.value.seenUrls : [], logs: Array.isArray(cached.value.logs) ? cached.value.logs : [] }
+    : { initialized: false, lastCheckedAt: null, seenUrls: [], logs: [] };
+
+  const seenSet = new Set<string>(state.seenUrls);
+  // 把知識庫已收錄過的原始網址也視為已知，避免重複抓既有舊公告
+  const { data: watched } = await sb.from("source_watch").select("url");
+  const existingUrlSet = new Set<string>((watched ?? []).map((w: any) => String(w.url ?? "").split("#")[0]));
+
+  const discovered: { unit: string; title: string; url: string }[] = [];
+  for (const b of BULLETIN_BOARDS) {
+    try {
+      const r = await fetch(b.url, { headers: { "User-Agent": "Mozilla/5.0 (NDHU-KM-course-project)" }, signal: AbortSignal.timeout(12_000) });
+      if (!r.ok) continue;
+      const html = new TextDecoder("utf-8").decode(new Uint8Array(await r.arrayBuffer()));
+      for (const it of extractBulletinLinks(html, b.url)) {
+        if (!seenSet.has(it.url) && !discovered.some((d) => d.url === it.url)) {
+          discovered.push({ unit: b.unit, title: it.title, url: it.url });
+        }
+      }
+    } catch (e) {
+      logError("bulletin_board", `${b.unit}: ${String((e as Error)?.message ?? e)}`);
+    }
+  }
+
+  // 第一次啟動：把目前列表上較舊的公告標為已讀基準，只挑最新最多 2 則未入庫的公告檢查，避免一次重掃舊歷史
+  if (!state.initialized) {
+    const fresh = discovered.filter((d) => !existingUrlSet.has(d.url)).slice(0, 2);
+    const freshUrls = new Set(fresh.map((d) => d.url));
+    for (const d of discovered) if (!freshUrls.has(d.url)) seenSet.add(d.url);
+    discovered.splice(0, discovered.length, ...fresh);
+    state.initialized = true;
+  }
+
+  const todo = discovered.slice(0, BULLETIN_MAX_PER_RUN);
+  const actions: any[] = [];
+
+  for (const item of todo) {
+    try {
+      const rawText = await fetchBulletinContent(item.url);
+      seenSet.add(item.url);
+      if (rawText.trim().length < 40) continue;
+
+      const sourceName = `${item.unit}：${item.title}`.normalize("NFKC").slice(0, 180);
+      const fullNewText = `${sourceName}\n（原始網址：${item.url}）\n${rawText}`;
+
+      // 找知識庫中是否有同網址或高度相關的舊公開資料
+      let oldSource = "";
+      let oldText = "";
+      let sameTopic = false;
+      let isAmendment = AMENDMENT_RE.test(item.title);
+
+      const { data: sameUrlRow } = await sb.from("kb_chunks").select("source")
+        .eq("audience", "public").ilike("content", `%${item.url}%`).limit(1).maybeSingle();
+      if (sameUrlRow?.source) {
+        oldSource = sameUrlRow.source;
+        sameTopic = true;
+      } else {
+        const { data: kwHits } = await sb.rpc("match_chunks_text", { q: item.title, match_count: 6, include_staff: false });
+        const topHit = (kwHits ?? [])[0];
+        if (topHit && Number(topHit.similarity ?? 0) >= 0.45) {
+          oldSource = topHit.source;
+          // 取舊來源完整文字比對是否真的講同一件事
+          const { data: oldRows } = await sb.from("kb_chunks").select("content").eq("source", oldSource).order("id");
+          oldText = joinChunks((oldRows ?? []).map((r: any) => String(r.content).replace(/^【[^】\n]{1,120}】\n/, "")));
+          try {
+            const cmp = await gemini(`models/${GEMINI_MODEL}:generateContent`, {
+              contents: [{ role: "user", parts: [{ text:
+                `請判斷東華大學這兩份公開資料是否在講「同一個具體入學／教務事項」（例如同一個學期的同一項申請或同一份須知），以及新公告是否只是期限延長／異動補充。\n` +
+                `【新公告標題】${item.title}\n【新公告前段】${rawText.slice(0, 600)}\n\n` +
+                `【現有資料名稱】${oldSource}\n【現有資料前段】${oldText.slice(0, 600)}` }] }],
+              generationConfig: {
+                temperature: 0, responseMimeType: "application/json",
+                responseSchema: {
+                  type: "OBJECT",
+                  properties: { sameTopic: { type: "BOOLEAN" }, isAmendment: { type: "BOOLEAN" } },
+                  required: ["sameTopic", "isAmendment"],
+                },
+              },
+            });
+            const parsed = JSON.parse(cmp?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}");
+            sameTopic = !!parsed.sameTopic;
+            isAmendment = isAmendment || !!parsed.isAmendment;
+          } catch {
+            sameTopic = Number(topHit.similarity ?? 0) >= 0.72;
+          }
+        }
+      }
+
+      if (sameTopic && oldSource && !oldText) {
+        const { data: oldRows } = await sb.from("kb_chunks").select("content").eq("source", oldSource).order("id");
+        oldText = joinChunks((oldRows ?? []).map((r: any) => String(r.content).replace(/^【[^】\n]{1,120}】\n/, "")));
+      }
+
+      const decision = decideBulletinMerge(item.title, fullNewText, oldSource, oldText, sameTopic, isAmendment);
+      let chunksAdded = 0;
+      if (decision.action === "insert" || decision.action === "supplement" || decision.action === "replace_old") {
+        const targetSource = decision.action === "replace_old" && oldSource === sourceName ? oldSource : sourceName;
+        const res = await ingest(targetSource, fullNewText, false, "public");
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(String(body.error ?? res.status));
+        chunksAdded = body.chunks ?? 0;
+        if (decision.action === "replace_old" && oldSource && oldSource !== targetSource) {
+          await sb.from("kb_chunks").delete().eq("source", oldSource).eq("audience", "public");
+          await sb.from("source_watch").delete().eq("source", oldSource);
+        }
+        await sb.rpc("watch_seed");
+      }
+
+      const logEntry = {
+        at: new Date().toISOString(),
+        title: item.title,
+        url: item.url,
+        action: decision.action,
+        reason: decision.reason,
+        newScore: decision.newScore,
+        oldScore: decision.oldScore,
+        replacedSource: decision.action === "replace_old" ? oldSource : null,
+        keptSource: decision.action === "keep_old" ? oldSource : null,
+        chunks: chunksAdded,
+      };
+      actions.push(logEntry);
+      state.logs.unshift(logEntry);
+    } catch (e) {
+      logError("bulletin_step", `${item.title}: ${String((e as Error)?.message ?? e)}`);
+    }
+  }
+
+  state.lastCheckedAt = new Date().toISOString();
+  state.seenUrls = [...seenSet].slice(-500);
+  state.logs = state.logs.slice(0, 25);
+  await sb.from("app_cache").upsert({ key: "bulletin_sync", value: state, updated_at: state.lastCheckedAt });
+  return json({ ok: true, checkedBoards: BULLETIN_BOARDS.length, processed: actions.length, pendingMore: Math.max(0, discovered.length - todo.length), actions });
+}
+
 // 每晚健康檢查：pg_cron 台灣時間每天 03:00 呼叫一次，問 3 個固定問題（不讀快取，真的走一遍檢索＋生成），
 // 檢查答案有沒有出現該有的關鍵字，結果存進 nightly_checks，後台「系統狀態」顯示最近 7 天。只用 3 次生成額度。
 const NIGHTLY = [
@@ -1494,6 +1750,10 @@ Deno.serve(async (req) => {
     if (action === "warm_step") return await warmStep();
     if (action === "staged_step") return await stagedStep();
     if (action === "watch_step") return await watchStep();
+    if (action === "bulletin_step") {
+      if (!(await allowRequest("bulletin_step", 4, 3600))) return json({ error: "巡邏太頻繁，請稍後再試" }, 429);
+      return await bulletinStep();
+    }
     if (action === "nightly_check") {
       // 公開動作，避免被人狂按消耗免費額度：全站 20 小時內最多 2 次（排程 1 次＋手動補測 1 次）
       if (!(await allowRequest("nightly_check", 2, 72000))) return json({ error: "今天已經檢查過了" }, 429);

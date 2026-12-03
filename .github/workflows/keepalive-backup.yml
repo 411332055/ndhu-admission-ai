@@ -1,7 +1,7 @@
-name: 保持喚醒與備份
+name: 保持喚醒、備份與校網新公告巡邏
 on:
   schedule:
-    - cron: "17 1 * * *"   # 每天台灣時間 09:17：呼叫 health，避免 Supabase 免費專案一週沒活動被暫停
+    - cron: "17 1 * * *"   # 每天台灣時間 09:17：呼叫 health，每 3 天順便巡邏東華校網新公告
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,6 +13,16 @@ jobs:
         run: |
           curl -fsS -X POST https://krbrxahyebnvjnxievjb.supabase.co/functions/v1/chat \
             -H "Content-Type: application/json" -d '{"action":"health"}'
+      - name: 每三天自動巡邏東華校網新公告並比對去重
+        run: |
+          DAY_NUM=$(( $(TZ=Asia/Taipei date +%s) / 86400 ))
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ $(( DAY_NUM % 3 )) -eq 0 ]; then
+            echo "執行校網新公告巡邏（bulletin_step）..."
+            curl -fsS --max-time 120 -X POST https://krbrxahyebnvjnxievjb.supabase.co/functions/v1/chat \
+              -H "Content-Type: application/json" -d '{"action":"bulletin_step"}'
+          else
+            echo "距離上次巡邏未滿 3 天，今日跳過"
+          fi
   # 每週一（或手動執行時）把「公開」知識庫匯出成 JSON 存進 backup/，內部資料不放進公開的 repo
   backup:
     runs-on: ubuntu-latest
