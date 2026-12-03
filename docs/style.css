@@ -1687,3 +1687,26 @@ button.ghost:active:not(:disabled) {
     border-radius: 26px 26px 0 0;
   }
 }
+
+/* ── 手機版頂部收納與清爽留白（v24） ── */
+header .links .nav-btn.mobile-only { display: none; }
+@media (max-width: 640px) {
+  header .links .nav-btn.desktop-only { display: none; }
+  header .links .nav-btn.mobile-only { display: inline-flex; }
+  header .links {
+    gap: 8px;
+  }
+  header .links .nav-btn,
+  header .links .nav-btn.icon-only {
+    flex-direction: row;
+    gap: 5px;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: .78rem;
+  }
+  header .links .nav-btn .ic { width: 16px; height: 16px; }
+  .welcome { padding-top: 8px; }
+  .welcome-badge { display: none; }
+  .welcome h2 { margin-top: 4px; font-size: 1.24rem; }
+}

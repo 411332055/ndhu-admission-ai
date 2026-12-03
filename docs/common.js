@@ -584,6 +584,62 @@ window.APP_UI = (() => {
     m.hidden = false;
   }
 
+  function openToolsModal(actions = {}) {
+    let m = document.getElementById('ndhu-tools-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'ndhu-tools-modal';
+      m.className = 'lightbox';
+      m.innerHTML = `
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3>${ICON('sliders')}新生工具與更多功能</h3>
+            <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
+          </div>
+          <p class="sheet-sub">已為你分類收納常用工具，點一下就能打開</p>
+          <p class="sheet-sub topic-group">${ICON('checklist')}<b>新生實用工具</b></p>
+          <div class="sheet-list">
+            <button type="button" class="sheet-row sheet-btn" data-act="checklist">
+              <span class="sheet-info"><b>${ICON('checklist')}115 新生入學檢核表</b><span>勾選追蹤報到、繳費、宿舍與健檢進度</span></span>
+              <span class="sheet-arrow">›</span>
+            </button>
+            <button type="button" class="sheet-row sheet-btn" data-act="schedule">
+              <span class="sheet-info"><b>${ICON('calendar')}115 學年度重要日程</b><span>近期截止期限與上下學期關鍵日期</span></span>
+              <span class="sheet-arrow">›</span>
+            </button>
+            <button type="button" class="sheet-row sheet-btn" data-act="contacts">
+              <span class="sheet-info"><b>${ICON('phone')}常用處室一鍵撥號</b><span>註冊組、課務組、生輔組、出納組與衛保組</span></span>
+              <span class="sheet-arrow">›</span>
+            </button>
+            <button type="button" class="sheet-row sheet-btn" data-act="topics">
+              <span class="sheet-info"><b>${ICON('book')}瀏覽全部 ${topicCount()} 個主題</b><span>依 6 大主題快速點選發問</span></span>
+              <span class="sheet-arrow">›</span>
+            </button>
+          </div>
+          <p class="sheet-sub topic-group">${ICON('person')}<b>分享與切換</b></p>
+          <div class="sheet-list">
+            <button type="button" class="sheet-row sheet-btn" data-act="qr">
+              <span class="sheet-info"><b>${ICON('qr')}手機掃碼 QR Code</b><span>分享學生端網址給同學或家長</span></span>
+              <span class="sheet-arrow">›</span>
+            </button>
+            <a class="sheet-row sheet-btn" href="staff.html" style="text-decoration:none;color:inherit">
+              <span class="sheet-info"><b>${ICON('person')}前往行政人員端</b><span>教務處內部知識查詢、Top 10 與經驗筆記</span></span>
+              <span class="sheet-arrow">›</span>
+            </a>
+          </div>
+        </div>`;
+      m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
+      m.querySelector('.lightbox-close').onclick = () => { m.hidden = true; };
+      m.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+        m.hidden = true;
+        actions[b.dataset.act]?.();
+      });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) m.hidden = true; });
+      document.body.appendChild(m);
+    }
+    m.hidden = false;
+  }
+
   function openScheduleModal(onAsk) {
     let m = document.getElementById('ndhu-schedule-modal');
     if (!m) {
@@ -840,5 +896,5 @@ window.APP_UI = (() => {
   }
   // 離開頁面時自動停止語音朗讀
   window.addEventListener('pagehide', () => { try { window.speechSynthesis?.cancel(); } catch {} });
-  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openTopicsModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, readSse, renderDeadlineBanner, upcomingDeadlines };
+  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openTopicsModal, openToolsModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, readSse, renderDeadlineBanner, upcomingDeadlines };
 })();
