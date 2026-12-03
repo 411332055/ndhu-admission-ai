@@ -9,12 +9,12 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d9e'/%3E%3Cstop offset='1' stop-color='%23ffad5c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
 <body>
-<script src="icons.js?v=21"></script>
+<script src="icons.js?v=22"></script>
 <div class="app">
   <header>
     <div class="brand">
@@ -145,8 +145,8 @@
   </main>
 </div>
 
-<script src="config.js?v=21"></script>
-<script src="common.js?v=21"></script>
+<script src="config.js?v=22"></script>
+<script src="common.js?v=22"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
 const $ = id => document.getElementById(id);
@@ -191,7 +191,7 @@ function classifySource(s) {
   if (/平面圖|地圖|配置圖|樓層/.test(s.source)) return 'map';
   if (/學雜費|繳費|貸款|學貸|減免|獎學金|獎助|助學金|補助|弱勢|退費|指導費|支給辦法/.test(s.source)) return 'fee';
   if (/選課|學則|停修|抵免|轉系|雙主修|輔系|學程|課規|課程規劃|畢業|學位|成績|修業|交換生|數位學習|暑期開班|英語能力|學籍|休學|復學|退學|行事曆/.test(s.source)) return 'course';
-  if (/宿舍|住宿|租屋|賃居|體檢|健檢|健康檢查|兵役|交通|接駁|車證|圖書館|K書中心|心理諮商|傷病|游泳池|颱風|天然災害|團保|生活|飲食|美食|電話|權益/.test(s.source)) return 'life';
+  if (/宿舍|住宿|租屋|賃居|體檢|健檢|健康檢查|兵役|交通|接駁|車證|圖書館|K書中心|心理諮商|傷病|游泳池|颱風|天然災害|團保|請假|生活|飲食|美食|電話|權益/.test(s.source)) return 'life';
   if (/申請入學|繁星|分發|轉學|甄試|招生|簡章|入學|報到|註冊|新生|應試|面試/.test(s.source)) return 'admission';
   return 'other';
 }
