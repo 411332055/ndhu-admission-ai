@@ -596,7 +596,8 @@ async function chat(
     ? `${String(prevUser.content).trim().slice(0, 60)} ${question}`
     : question;
 
-  // 平行檢查限流、熱門問題快取與口語同義詞展開（同義詞表常駐記憶體，少一次資料庫往返）
+  // 平行檢查限流、熱門問題快取、語意快取預載與口語同義詞展開（避免等 embed 完才撈快取表）
+  const semPreload = cacheKey ? loadSemCache() : Promise.resolve([]);
   const [allowed, cachedRes, searchQuery] = await Promise.all([
     allowRequest(`chat:${role}:${ip}`, staff ? 15 : 8, 60),
     cacheKey ? sb.from("app_cache").select("value, updated_at").eq("key", cacheKey).maybeSingle() : Promise.resolve({ data: null }),
@@ -623,6 +624,7 @@ async function chat(
       const [v] = await embed([searchQuery], "RETRIEVAL_QUERY");
       qv = v;
       if (cacheKey) {
+        await semPreload;
         const semHit = await findSemanticCache(question, v);
         if (semHit) return { semHit, rows: [] as any[] };
       }
@@ -709,7 +711,8 @@ async function chat(
     generationConfig: { temperature: 0.3, maxOutputTokens: 800 },
   };
 
-  // 串流模式：邊產生邊送到前端，不到 1 秒就會開始顯示文字
+  // 串流模式：邊產生邊送到前端，同時平行預查候選來源連結，講完最後一字即可秒送來源
+  const preLinksTask = hits.length ? sourceLinks(hits.map((h: any) => h.source)) : Promise.resolve({} as Record<string, string>);
   if (stream) {
     let upstream: Response;
     try {
@@ -764,13 +767,15 @@ async function chat(
           const answer = withConfirmNote(question, cleaned.answer, status, staff);
           const { sources: finalSources, usedHits, images: finalImages } = pickSources(hits, status, usedIndices);
           const finalInternal = staff ? [...new Set(usedHits.filter((h: any) => h.audience === "staff").map((h: any) => h.source))] : [];
-          // 存紀錄與查來源連結平行執行，縮短串流收尾等待時間
-          const [{ data: logRow }, finalLinks] = await Promise.all([
+          // 來源連結已跟串流平行查好，收尾只需寫入紀錄即可秒送 done
+          const [{ data: logRow }, allLinks] = await Promise.all([
             sb.from("chat_logs").insert({
               question: logQuestion, answer, sources: finalSources, top_score: top, answered: status === "full", status, role,
             }).select("id").single(),
-            sourceLinks(finalSources),
+            preLinksTask,
           ]);
+          const finalLinks: Record<string, string> = {};
+          for (const s of finalSources) if (allLinks[s]) finalLinks[s] = allLinks[s];
           send({ type: "done", answer, sources: finalSources, links: finalLinks, images: finalImages, internal: finalInternal, top_score: top, log_id: logRow?.id ?? null });
           if (cacheKey && status === "full") {
             await saveQaCache(cacheKey, { q: question, answer, sources: finalSources, links: finalLinks, images: finalImages, top_score: top, vec: roundVec(qv) });
@@ -1719,8 +1724,9 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const action = body.action ?? "chat";
     const ip = clientIp(req);
-    // 保持喚醒：GitHub Actions 每天呼叫一次，讓 Supabase 免費專案不會因為一週沒活動被暫停
+    // 保持喚醒：GitHub Actions 每天呼叫一次，學生開頁也會呼叫，順便背景預熱語意快取
     if (action === "health") {
+      loadSemCache().catch(() => {});
       const { count, error } = await sb.from("kb_chunks").select("id", { count: "exact", head: true });
       return json({ ok: !error, chunks: count ?? null, time: new Date().toISOString() }, error ? 500 : 200);
     }
