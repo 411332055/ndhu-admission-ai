@@ -173,6 +173,34 @@ function Invoke-ImportPack {
   Wait-Key
 }
 
+function Invoke-ImportTopics {
+  Show-Step '匯入主題知識卡（kb_handbook_115.md / kb_topics_115.md）'
+  Write-Host '說明：輸入標題關鍵字可只匯入對應的那幾張（例如：請假、行事曆、選課、企管）。' -ForegroundColor Gray
+  Write-Host '注意：12/21 16:00 ～ 12/22 報告結束前請勿匯入，以免清空預熱快取。' -ForegroundColor Yellow
+  Write-Host ''
+  Write-Host '請輸入要匯入的關鍵字（輸入 ALL 匯入全部；直接按 Enter 先看全部清單）：' -NoNewline
+  $kw = (Read-Host).Trim()
+  if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+    Write-Host '需要先安裝 Node.js（選 LTS 版本）。' -ForegroundColor Yellow
+    Start-Process 'https://nodejs.org'
+    return Show-Fail
+  }
+  if (-not $kw) {
+    node tools/import-topics.mjs --list
+    return Wait-Key
+  }
+  $plain = Read-Password '請輸入管理密碼（按 Enter 送出）：'
+  if (-not $plain) { return }
+  $env:ADMIN_KEY = $plain
+  if ($kw -ieq 'ALL') {
+    node tools/import-topics.mjs tools/kb_handbook_115.md tools/kb_topics_115.md
+  } else {
+    node tools/import-topics.mjs tools/kb_handbook_115.md tools/kb_topics_115.md $kw
+  }
+  Remove-Item Env:ADMIN_KEY -ErrorAction SilentlyContinue
+  Wait-Key
+}
+
 while ($true) {
   Clear-Host
   Write-Host '======================================' -ForegroundColor DarkGreen
@@ -188,6 +216,7 @@ while ($true) {
   Write-Host '  6. 開啟 Supabase 控制台'
   Write-Host '  7. 跑正確率測試（30 題，約 5 分鐘）'
   Write-Host '  8. 重新匯入 115 補充知識包（已匯入過，平常不用按）'
+  Write-Host '  9. 匯入主題知識卡（輸入關鍵字如「請假」只匯入單張）'
   Write-Host ''
   Write-Host '  0. 離開'
   Write-Host ''
@@ -203,6 +232,7 @@ while ($true) {
     '6' { Start-Process "https://supabase.com/dashboard/project/$ref" }
     '7' { Invoke-Eval }
     '8' { Invoke-ImportPack }
+    '9' { Invoke-ImportTopics }
     '0' { exit }
   }
 }
