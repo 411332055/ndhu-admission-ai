@@ -181,6 +181,7 @@ const SRC_CATS = [
   { id: 'map', label: ICON('map') + '平面圖／地圖', cls: 'map' },
   { id: 'admission', label: ICON('pen') + '招生與入學', cls: '' },
   { id: 'fee', label: ICON('coin') + '學費與獎助', cls: 'fee' },
+  { id: 'course', label: ICON('book') + '選課與學業', cls: '' },
   { id: 'life', label: ICON('home') + '宿舍與生活', cls: 'life' },
   { id: 'staff', label: ICON('lock') + '內部與經驗', cls: 'staff' },
   { id: 'other', label: ICON('doc') + '其他文件', cls: '' },
@@ -188,8 +189,9 @@ const SRC_CATS = [
 function classifySource(s) {
   if (s.audience === 'staff' || /行政經驗|內部/.test(s.source)) return 'staff';
   if (/平面圖|地圖|配置圖|樓層/.test(s.source)) return 'map';
-  if (/學雜費|繳費|貸款|學貸|減免|獎學金|獎助|補助|弱勢|退費/.test(s.source)) return 'fee';
-  if (/宿舍|住宿|體檢|健檢|兵役|交通|接駁|選課|學則|行事曆|休學|轉系|健康檢查|生活/.test(s.source)) return 'life';
+  if (/學雜費|繳費|貸款|學貸|減免|獎學金|獎助|助學金|補助|弱勢|退費|指導費|支給辦法/.test(s.source)) return 'fee';
+  if (/選課|學則|停修|抵免|轉系|雙主修|輔系|學程|課規|課程規劃|畢業|學位|成績|修業|交換生|數位學習|暑期開班|英語能力|學籍|休學|復學|退學|行事曆/.test(s.source)) return 'course';
+  if (/宿舍|住宿|租屋|賃居|體檢|健檢|健康檢查|兵役|交通|接駁|車證|圖書館|K書中心|心理諮商|傷病|游泳池|颱風|天然災害|團保|生活|飲食|美食|電話|權益/.test(s.source)) return 'life';
   if (/申請入學|繁星|分發|轉學|甄試|招生|簡章|入學|報到|註冊|新生|應試|面試/.test(s.source)) return 'admission';
   return 'other';
 }
