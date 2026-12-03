@@ -4,9 +4,41 @@ window.APP_UI = (() => {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
   function linkify(s) {
-    return s
+    const saved = [];
+    const step1 = s.replace(/\[([^\]]{1,80})\]\((https?:\/\/[^\s<>)"']+)\)/g, (_, label, url) => {
+      saved.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+      return `\u0000L${saved.length - 1}\u0000`;
+    });
+    return step1
       .replace(/(https?:\/\/[^\s<>）)】，。、；！？]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
-      .replace(/(^|[^\d\/\-a-zA-Z])(0\d-\d{3,4}-?\d{3,4})/g, (_, pre, tel) => `${pre}<a href="tel:${tel.replace(/-/g, '')}">${tel}</a>`);
+      .replace(/(^|[^\d\/\-a-zA-Z])(0\d-\d{3,4}-?\d{3,4})/g, (_, pre, tel) => `${pre}<a href="tel:${tel.replace(/-/g, '')}">${tel}</a>`)
+      .replace(/\u0000L(\d+)\u0000/g, (_, i) => saved[Number(i)]);
+  }
+  // 已查證之東華官方常用系統網址白名單：AI 回答提到對應系統時自動附上可點擊的「快速前往網站」膠囊（避免 AI 亂編網址）
+  const OFFICIAL_PORTALS = [
+    ['網路註冊系統', 'https://sys.ndhu.edu.tw/aa/reg/register/', /網路註冊系統|網路報到|學籍資料登錄|上傳畢業證書/],
+    ['臺灣銀行學雜費入口網', 'https://school.bot.com.tw/', /臺灣銀行學雜費|台灣銀行學雜費|下載.*繳費單|繳費單下載|111332/],
+    ['臺灣銀行就學貸款入口網', 'https://sloan.bot.com.tw/', /就學貸款入口網|臺灣銀行對保|台灣銀行對保|就學貸款/],
+    ['宿舍申請系統', 'https://sys.ndhu.edu.tw/SA/dorm/Login.aspx', /宿舍申請系統|申請宿舍|綁定室友|登記室友|床位公告/],
+    ['學生轉系所申請系統', 'https://sys.ndhu.edu.tw/AA/REG/TransferDep/student/login.aspx', /轉系所申請系統|線上.*轉系|115-2.*轉系/],
+    ['東華校務行事曆', 'https://sys.ndhu.edu.tw/AA/calendar/?yd=115', /校務行事曆|行事曆/],
+    ['課規查詢系統', 'https://sys.ndhu.edu.tw/aa/class/RuleSearch/', /課規查詢系統|課程規劃表|專業選修學程/],
+    ['學校信箱密碼重設（gms）', 'https://gms.ndhu.edu.tw/passwd', /gms\.ndhu\.edu\.tw|學校.*(E-?mail|信箱).*密碼|忘記密碼/i],
+    ['東華教務處網站', 'https://aa.ndhu.edu.tw/', /教務處網頁|教務處網站|教務資訊系統|課務組|註冊組/],
+    ['東華新生專區', 'https://rc135.ndhu.edu.tw/', /新生專區/],
+    ['學務處生活輔導組', 'https://osa.ndhu.edu.tw/', /生活輔導組|生輔組|學生請假/],
+    ['圖書資訊處網站', 'https://lic.ndhu.edu.tw/', /圖書資訊處|圖資處|宿舍網路|宿網/],
+    ['東華招生資訊網', 'https://exam.ndhu.edu.tw/', /招生資訊網|招生網|寒假轉學|申請入學簡章/],
+    ['東華校園公告系統', 'https://announce.ndhu.edu.tw/', /校園公告系統/],
+  ];
+  function renderQuickLinks(answer) {
+    const text = String(answer ?? '');
+    if (!text) return '';
+    const hits = OFFICIAL_PORTALS.filter(([, url, re]) => re.test(text) && !text.includes(url)).slice(0, 4);
+    if (!hits.length) return '';
+    return `<div class="sources"><span>${ICON('link')}快速前往網站：</span>${hits.map(([name, url]) =>
+      `<a class="src-pill src-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)} ${ICON('external', 'trail')}</a>`
+    ).join('')}</div>`;
   }
   function md(text) {
     const lines = linkify(esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')).split('\n');
@@ -896,5 +928,5 @@ window.APP_UI = (() => {
   }
   // 離開頁面時自動停止語音朗讀
   window.addEventListener('pagehide', () => { try { window.speechSynthesis?.cancel(); } catch {} });
-  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openTopicsModal, openToolsModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, readSse, renderDeadlineBanner, upcomingDeadlines };
+  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openTopicsModal, openToolsModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines };
 })();
