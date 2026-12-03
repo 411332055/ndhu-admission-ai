@@ -1407,7 +1407,7 @@ async function watchAck(source: string) {
   return json({ ok: true });
 }
 
-// 校網新公告自動巡邏（每 3 天由 GitHub Actions 觸發 bulletin_step）：
+// 校網新公告自動巡邏（每天由 GitHub Actions 觸發 bulletin_step）：
 // 巡邏東華教務處、新生專區、生輔組、招生網最新公告列表；發現與入學／教務相關的新公告時自動抓取內容。
 // 若與現有公開知識庫同主題重複，比較「詳細度分數」：新公告更詳細就匯入並刪掉舊資訊；現有資料更詳細就保留現有（期限延長／異動除外）。
 const BULLETIN_BOARDS = [

@@ -73,7 +73,7 @@ GitHub：`411332055/ndhu-admission-ai`（學校帳號），Pages 從 `main` 分�
 | `health` | 公開 | 保持喚醒用（GitHub Actions 每天呼叫） |
 | `export_public` | 公開（每小時 4 次） | 匯出公開知識庫給每週備份（不含向量與內部資料） |
 | `warm_step` | 公開（只問 `warm_queue` 裡排好的題目） | 快取預熱：pg_cron `warm-1221` 在 12/21 台灣 16:00–18:00、12/22 06:00–08:00 每 2 分鐘問一題，答案快取 7 天 |
-| `bulletin_step` | 公開（每小時限 4 次，只抓內建東華公告板） | 每 3 天巡邏教務處、新生專區、生輔組、招生網新公告；與資料庫重複時比較詳細度，新版較詳細則匯入並刪除舊資訊，現有較詳細則保留現有 |
+| `bulletin_step` | 公開（每小時限 4 次，只抓內建東華公告板） | 每天巡邏教務處、新生專區、生輔組、招生網新公告；與資料庫重複時比較詳細度，新版較詳細則匯入並刪除舊資訊，現有較詳細則保留現有 |
 | `staged_step` | 公開（只匯入 `staged_docs` 裡排好的文字） | 維護者把查證過、附官方原始網址的整理文字寫進 `staged_docs`，每次呼叫匯入一份；用於使用者不在時補資料 |
 | `save_eval` | `admin_key` | `tools/eval.mjs` 存正確率測試結果 |
 | `chat` 帶 `test:true`＋`admin_key` | `admin_key` | 測試用問答，紀錄 role 為 `test`，不算進統計與 Top 10 |
@@ -101,7 +101,7 @@ Secrets（Supabase → Edge Functions → Secrets）：`GEMINI_API_KEY`、`ADMIN
 6. **切段**：`splitText` 優先在「第X條」「一、」「(一)」等開頭斷段，每段前加【文件名稱】；只影響新上傳的資料。
 7. **選用通知**：Secrets 設 `NOTIFY_WEBHOOK`（Discord／Slack Incoming Webhook）就會在學生端出現知識缺口時通知，每小時最多 6 則。
 4. **額度保護**：`gemini()` 對 429／500／503 重試，但「per day」額度用完不重試；向量檢索失敗時自動改用關鍵字檢索。
-8. **校網新公告巡邏與詳略去重**：`bulletin_step` 每 3 天抓東華四大公告板新公告（`extractBulletinLinks` 只收東華網址並過濾徵聘／招標雜訊），與資料庫重複時用 `bulletinDetailScore`＋`decideBulletinMerge` 比對詳細度（單元測試第 19 節把關）：新版更詳細才替換刪除舊版，且 `PROTECTED_SOURCE`（法規、辦法、簡章分則、新生手冊底座）絕不自動刪除，報告保護期自動暫停。
+8. **校網新公告巡邏與詳略去重**：`bulletin_step` 每天抓東華四大公告板新公告（`extractBulletinLinks` 只收東華網址並過濾徵聘／招標雜訊），與資料庫重複時用 `bulletinDetailScore`＋`decideBulletinMerge` 比對詳細度（單元測試第 19 節把關）：新版更詳細才替換刪除舊版，且 `PROTECTED_SOURCE`（法規、辦法、簡章分則、新生手冊底座）絕不自動刪除，報告保護期自動暫停。
 
 ## 知識庫整理與自動更新規則（務必遵守）
 
@@ -118,8 +118,8 @@ Secrets（Supabase → Edge Functions → Secrets）：`GEMINI_API_KEY`、`ADMIN
 4. **安全替換流程（先上新、測過再刪舊）**：
    - 批次整理優先使用 `tools/clean-kb.mjs`（先用 `node tools/clean-kb.mjs --dry-run` 預覽；正式執行先匯入詳細新版，全部成功才刪舊來源並自動抽測）。
    - **12/21 16:00 ～ 12/22 報告結束前禁止匯入或刪除資料**，以免清空預熱快取。
-5. **每 3 天自動去校網抓新公告（`bulletin_step`）**：
-   - `.github/workflows/keepalive-backup.yml` 每 3 天自動呼叫 `bulletin_step`（後台「系統狀態」也可按「立即巡邏校網」），巡邏教務處、新生專區、生輔組、招生網新公告（短公告附東華 PDF 附件時一併讀取）。
+5. **每天自動去校網抓新公告（`bulletin_step`）**：
+   - `.github/workflows/keepalive-backup.yml` 每天台灣時間 09:17 自動呼叫 `bulletin_step`（後台「系統狀態」也可按「立即巡邏校網」），巡邏教務處、新生專區、生輔組、招生網新公告（短公告附東華 PDF 附件時一併讀取）。
    - 遇資料庫重複時自動依詳細度處理：新版更詳細 → 匯入新版並刪除舊資訊（核心法規與手冊底座除外）；現有資料更詳細 → 保留現有資料（期限異動則補充入庫）。紀錄存於 `app_cache`（`key = 'bulletin_sync'`）並顯示於管理後台。
 
 ## 改前端時一定要做
@@ -189,7 +189,7 @@ Secrets（Supabase → Edge Functions → Secrets）：`GEMINI_API_KEY`、`ADMIN
 
 ## 目前狀態（2026-12-03）
 
-- 知識庫深度整理與每 3 天校網新公告巡邏（前端 v21）：依「詳細比較好、重複時刪掉舊資訊」原則，新增 6 張完整詳細版主題卡（115-1／115-2 完整校務行事曆、選課 13 類限修與操作步驟、企管系 128 學分課規與專業選修學程明細）並補註報到上傳延長至 8/27，搭配 `tools/clean-kb.mjs` 一鍵替換 15 份重複／無出處／雜訊舊檔；新增後端 `bulletin_step` 與 GitHub Actions 每 3 天自動巡邏東華四大公告板並依詳細度自動去重。單元測試 225 項全過。
+- 知識庫深度整理與每天校網新公告巡邏（前端 v21）：依「詳細比較好、重複時刪掉舊資訊」原則，新增 6 張完整詳細版主題卡（115-1／115-2 完整校務行事曆、選課 13 類限修與操作步驟、企管系 128 學分課規與專業選修學程明細）並補註報到上傳延長至 8/27，搭配 `tools/clean-kb.mjs` 一鍵替換 15 份重複／無出處／雜訊舊檔；新增後端 `bulletin_step` 與 GitHub Actions 每天自動巡邏東華四大公告板並依詳細度自動去重。單元測試 225 項全過。
 
 - 畫面改版（v19）：淺色「晨光」＋夜色兩套主題共用同一份元件樣式（只差 CSS 變數）；全部 emoji 換成 `docs/icons.js` 自製圖示（47 個）；頂部改成「品牌＋一排功能膠囊」，手機變成平均分配的圖示按鈕列。規範寫在 `DESIGN.md`，單元測試第 17 節檢查沒有 emoji、圖示都存在。202 項通過。
 
@@ -212,7 +212,7 @@ Secrets（Supabase → Edge Functions → Secrets）：`GEMINI_API_KEY`、`ADMIN
 - 重切舊資料：`rechunk_queue` 74 份已於 11/26 全部完成，排程 `rechunk-1125` 已關閉。
 - 快取：學生端答案快取 7 天；任何上傳／刪除都會清空快取。**12/21 下午 4 點以後到報告結束前不要上傳資料**，否則預熱的答案會被清掉（12/22 早上會自動再預熱一次）。示範要用的問題請加進 `warm_queue`。
 - 管理後台知識缺口旁有「🔗 貼網址補充」：貼官方網址即匯入並標記已補充。
-- 自動化：`.github/workflows/keepalive-backup.yml` 每天呼叫 health、每 3 天呼叫 `bulletin_step` 巡邏校網新公告並比對詳略去重、每週一備份公開知識庫到 `backup/kb_public.json`。
+- 自動化：`.github/workflows/keepalive-backup.yml` 每天呼叫 health 並每天呼叫 `bulletin_step` 巡邏校網新公告並比對詳略去重、每週一備份公開知識庫到 `backup/kb_public.json`。
 
 ## 待辦
 

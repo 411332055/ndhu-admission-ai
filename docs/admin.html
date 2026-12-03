@@ -128,7 +128,7 @@
       <h3 class="sub-h">正確率測試紀錄</h3>
       <div class="status">在控制台按 7 執行（15 題，約 3 分鐘）。</div>
       <table><thead><tr><th>時間</th><th>完全正確</th><th>部分正確</th><th>題數</th></tr></thead><tbody id="evalList"></tbody></table>
-      <h3 class="sub-h">校網新公告自動巡邏（每 3 天自動抓取並比對詳略去重）</h3>
+      <h3 class="sub-h">校網新公告自動巡邏（每天自動抓取並比對詳略去重）</h3>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px">
         <div class="status" id="bulSummary" style="flex:1;margin:0">尚未執行巡邏</div>
         <button class="ghost" id="runBulletinBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> 立即巡邏校網</button>
@@ -409,7 +409,7 @@ $('gapOnly').onchange = () => loadStats();
 // 知識缺口一鍵補資料：貼上官方網址 → 匯入知識庫 → 自動標記已補充
 // 官網更新偵測：列出原始網址內容改變的文件，按「重新匯入」覆蓋舊資料，或「忽略」（例如只是網頁版面改了）
 function renderBulletin(bul) {
-  const last = bul?.lastCheckedAt ? fmt(bul.lastCheckedAt) : '尚未執行（部署後每 3 天自動巡邏，或按右側立即巡邏）';
+  const last = bul?.lastCheckedAt ? fmt(bul.lastCheckedAt) : '尚未執行（部署後每天自動巡邏，或按右側立即巡邏）';
   const logs = Array.isArray(bul?.logs) ? bul.logs : [];
   $('bulSummary').textContent = `巡邏範圍：教務處、新生專區、生輔組、招生網最新公告｜上次巡邏：${last}｜累計已記錄 ${bul?.seenUrls?.length || 0} 則公告網址`;
   const tagMap = {
