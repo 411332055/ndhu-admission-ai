@@ -342,6 +342,31 @@ console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字"
   check("新學期公告（115-2 vs 115-1）視為新資料直接新增、不誤刪上學期紀錄", r5.action === "insert");
 }
 
+// 20. 平面圖精準匹配：問特定大樓／樓層必中帶圖卡片，不存在的建築不亂配
+{
+  const mpCode = [
+    grab(/const MAP_GROUPS[\s\S]*?\];/, "MAP_GROUPS").replace(": [RegExp, RegExp][]", ""),
+    grab(/^const FLOOR_RE = .*;$/m, "FLOOR_RE"),
+    grab(/^const FLOOR_MAP[^=]*= .*;$/m, "FLOOR_MAP").replace(": Record<string, string>", ""),
+    grab(/function matchFloorplans[\s\S]*?\n\}/, "matchFloorplans")
+      .replace("(question: string, rows: { source: string; content?: string; image_url: string }[])", "(question, rows)")
+      .replace("const seen = new Set<string>();", "const seen = new Set();"),
+    "return { matchFloorplans };",
+  ].join("\n");
+  const { matchFloorplans } = new Function(mpCode)();
+  const sample = [
+    { source: "管理學院大樓平面圖(一)", image_url: "https://a/1.jpg" },
+    { source: "管理學院大樓平面圖(二)", image_url: "https://a/2.jpg" },
+    { source: "理工二館二樓平面圖", image_url: "https://a/r2_2.jpg" },
+    { source: "理工二館三樓平面圖", image_url: "https://a/r2_3.jpg" },
+    { source: "國立東華大學校園導覽平面圖", image_url: "https://a/map.jpg" },
+  ];
+  check("問「管理學院平面圖」精準命中管理學院圖卡", matchFloorplans("管理學院平面圖", sample).length === 2);
+  check("問「理二3樓平面圖」精準命中理工二館三樓", matchFloorplans("理二3樓平面圖", sample)[0]?.source === "理工二館三樓平面圖");
+  check("問「校園導覽平面圖」命中全校地圖", matchFloorplans("東華校園導覽平面圖", sample)[0]?.source === "國立東華大學校園導覽平面圖");
+  check("問不存在的大樓平面圖不亂配", matchFloorplans("火星學院平面圖", sample).length === 0);
+}
+
 console.log("\n17. 自製圖示與主題（不用 emoji，每個圖示都存在）");
 {
   const icons = read("docs/icons.js");

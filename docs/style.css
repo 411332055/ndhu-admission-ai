@@ -27,7 +27,7 @@
   --shadow-lg: 0 16px 40px rgba(70, 20, 50, 0.12);
   --glow: rgba(214, 51, 108, 0.22);
   --neon: linear-gradient(135deg, #d6336c 0%, #e2513f 58%, #e07a1f 100%);
-  --link: #b8285c;
+  --link: #9e1f50;
   --err: #b3261e;
   --err-soft: #fdecea;
   --focus: 0 0 0 3px rgba(214, 51, 108, 0.28);
@@ -1710,4 +1710,75 @@ header .links .nav-btn.mobile-only { display: none; }
   .welcome { padding-top: 8px; }
   .welcome-badge { display: none; }
   .welcome h2 { margin-top: 4px; font-size: 1.24rem; }
+}
+
+/* ── 實機巡檢精修（v27）：電話連結高對比不換行、手機閱讀寬度、回饋列對齊、主題搜尋、登入置中 ── */
+.bubble a[href^="tel:"] {
+  color: var(--link);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.bubble a { color: var(--link); }
+form.ask button.primary.is-empty {
+  opacity: .46;
+  box-shadow: none;
+}
+
+/* 新生主題總覽即時搜尋列 */
+.topic-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--pill-line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.topic-search-wrap .ic { margin: 0; width: 17px; height: 17px; }
+.topic-search {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  padding: 9px 0;
+  outline: none;
+}
+.topic-search:focus { box-shadow: none; border: 0; }
+
+/* 電腦版登入卡片垂直置中 */
+.login-shell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.login-card {
+  max-width: 520px;
+  width: 100%;
+  margin: 48px auto;
+}
+
+/* 手機觸控裝置消除殘留 hover 背景 */
+@media (hover: none) {
+  .sheet-btn:hover, .chip:hover, header .links .nav-btn:hover {
+    background: var(--card);
+    transform: none;
+  }
+  header .links .nav-btn:hover { background: var(--pill-bg); }
+}
+
+/* 手機版閱讀寬度與回饋列整齊對齊 */
+@media (max-width: 640px) {
+  .msg.bot { gap: 0; }
+  .msg.bot::before { display: none; }
+  .msg.bot .bubble { max-width: 100%; border-radius: 18px; }
+  .fb { gap: 6px; }
+  .fb > span:first-child { width: 100%; font-size: .74rem; margin-bottom: 2px; }
+  .fb .copy-btn { margin-left: 0; }
+  .chk-filters button { padding: 6px 4px; font-size: .74rem; white-space: nowrap; }
 }

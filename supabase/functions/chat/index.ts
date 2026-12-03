@@ -463,6 +463,40 @@ function pickSources(hits: any[], status: "full" | "partial" | "none", usedIndic
   return { sources, usedHits: finalHits, images: [...imgMap.values()] };
 }
 
+// 平面圖精準比對：依問題中的大樓／館別／樓層關鍵詞匹配帶 image_url 的平面圖，避免被無圖文字段擠掉
+const MAP_GROUPS: [RegExp, RegExp][] = [
+  [/管理學院|管院/, /管理學院/],
+  [/理工一館|理一/, /理工一館/],
+  [/理工二館|理二/, /理工二館/],
+  [/理工三館|理三/, /理工三館/],
+  [/人社一館|文館/, /人社一館/],
+  [/人社二館|共館|共同教學/, /人社二館/],
+  [/人社三館/, /人社三館/],
+  [/圖書館|圖資.*A棟/i, /圖書館/],
+  [/資訊中心|圖資.*B棟/i, /資訊中心/],
+  [/行政大樓|總務處/, /行政大樓/],
+  [/校園導覽|校園地圖|全校地圖|東華地圖|校園平面圖/, /校園導覽平面圖/],
+];
+const FLOOR_RE = /([一二三四五六1-6])\s*[樓Ff]/;
+const FLOOR_MAP: Record<string, string> = { "1": "一", "2": "二", "3": "三", "4": "四", "5": "五", "6": "六" };
+
+function matchFloorplans(question: string, rows: { source: string; content?: string; image_url: string }[]) {
+  const seen = new Set<string>();
+  const uniq = rows.filter((r) => r?.image_url && !seen.has(r.image_url) && seen.add(r.image_url));
+  for (const [qRe, srcRe] of MAP_GROUPS) {
+    if (!qRe.test(question)) continue;
+    let list = uniq.filter((r) => srcRe.test(r.source));
+    const fm = question.match(FLOOR_RE);
+    if (fm && list.length > 1) {
+      const fl = FLOOR_MAP[fm[1]] ?? fm[1];
+      const exact = list.filter((r) => r.source.includes(`${fl}樓`));
+      if (exact.length) list = exact;
+    }
+    if (list.length) return list.slice(0, 5);
+  }
+  return [];
+}
+
 function mergeAndRank(vecRaw: any[], kwRaw: any[], staff: boolean) {
   let vec = staff ? vecRaw : vecRaw.filter((h) => h.audience !== "staff");
   const kw = staff ? kwRaw : kwRaw.filter((h) => h.audience !== "staff");
@@ -659,11 +693,23 @@ async function chat(
 
   const logQuestion = imgPart ? `[圖片] ${question}` : question;
 
-  // 省 token 捷徑：單純查詢平面圖／地圖且高分命中圖片時，直接秒回平面圖卡片（0 消耗 Gemini 生成額度）
+  // 省 token 捷徑：單純查詢平面圖／地圖時，優先精準比對資料庫中有 image_url 的平面圖（0 消耗 Gemini 生成額度、避免被純文字段擠掉）
   const asksMapOnly = !imgPart && question.length <= 28 && /平面圖|地圖|配置圖/.test(question)
     && !/怎麼申請|費用|多少錢|期限|時間|資格|學分|退學|減免|貸款|報到/.test(question);
-  if (asksMapOnly && hits?.length) {
-    const mapPick = pickSources(hits, "full", []);
+  if (asksMapOnly) {
+    let mapPick = hits?.length ? pickSources(hits, "full", []) : { sources: [] as string[], usedHits: [] as any[], images: [] as { source: string; url: string }[] };
+    if (!mapPick.images.length || /管理學院|管院|理工|理一|理二|理三|人社|文館|共館|圖書館|圖資|資訊中心|行政大樓|總務處|校園/.test(question)) {
+      const { data: imgRows } = await sb.from("kb_chunks").select("source, content, image_url")
+        .eq("audience", "public").not("image_url", "is", null).limit(80);
+      const matched = matchFloorplans(question, imgRows ?? []);
+      if (matched.length) {
+        mapPick = {
+          sources: matched.map((x) => x.source),
+          usedHits: matched,
+          images: matched.map((x) => ({ source: x.source, url: x.image_url })),
+        };
+      }
+    }
     if (mapPick.images.length) {
       const names = mapPick.images.map((x) => `「${x.source}」`).join("、");
       const answer = `已為你找到 ${names}！請直接點選下方平面圖放大檢視教室與空間位置。`;

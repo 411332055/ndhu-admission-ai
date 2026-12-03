@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="東華知識庫管理">
 <title>知識庫管理｜東華大學入學行政 AI 助理</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d9e'/%3E%3Cstop offset='1' stop-color='%23ffad5c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
 <body>
-<script src="icons.js?v=26"></script>
+<script src="icons.js?v=27"></script>
 <div class="app">
   <header>
     <div class="brand">
@@ -24,14 +25,17 @@
     <nav class="links" aria-label="功能"><a href="index.html" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg><span>學生端</span></a><a href="staff.html" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><span>行政人員端</span></a><button type="button" class="nav-btn link-btn" id="themeBtn" title="切換淺色／夜色" aria-label="切換淺色／夜色"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><span>夜色</span></button></nav>
   </header>
   <main>
-    <section class="panel">
-      <h2>管理密碼</h2>
+    <section class="panel login-card" id="loginPanel">
+      <h2>管理員登入</h2>
+      <div class="status">登入後可管理知識來源、審核經驗筆記、查看知識缺口與校網每日巡邏紀錄。</div>
       <form class="row" id="loginForm">
-        <input type="password" id="key" aria-label="管理密碼" autocomplete="current-password" placeholder="輸入 ADMIN_KEY" style="flex:1">
+        <input type="password" id="key" aria-label="管理員密碼" autocomplete="current-password" placeholder="請輸入管理員密碼" style="flex:1">
         <button class="primary" id="login" type="submit">登入</button>
       </form>
       <div class="status" id="loginStatus"></div>
     </section>
+
+    <div id="adminPanels" hidden>
 
     <section class="panel" id="kmDash" hidden>
       <h2><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg> 知識管理儀表板（KM 指標總覽）</h2>
@@ -142,11 +146,12 @@
       <h3 class="sub-h">最近錯誤</h3>
       <table><thead><tr><th>時間</th><th>位置</th><th>訊息</th></tr></thead><tbody id="errList"></tbody></table>
     </section>
+    </div>
   </main>
 </div>
 
-<script src="config.js?v=26"></script>
-<script src="common.js?v=26"></script>
+<script src="config.js?v=27"></script>
+<script src="common.js?v=27"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
 const $ = id => document.getElementById(id);
@@ -603,7 +608,13 @@ async function loadSynonyms() {
 async function login() {
   KEY = $('key').value.trim();
   try { sessionStorage.setItem('admin_key', KEY); } catch {}
-  try { await loadSources(); await loadStats(); await loadNotes(); await loadSynonyms(); status('loginStatus', '已登入', 'ok'); }
+  try {
+    await loadSources();
+    $('adminPanels').hidden = false;
+    $('loginPanel').classList.remove('login-card');
+    await loadStats(); await loadNotes(); await loadSynonyms();
+    status('loginStatus', '已登入', 'ok');
+  }
   catch (e) { status('loginStatus', e.message, 'err'); }
 }
 

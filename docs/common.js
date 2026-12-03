@@ -347,7 +347,7 @@ window.APP_UI = (() => {
       document.documentElement.dataset.theme = t;
       if (btn) {
         btn.innerHTML = t === 'dark' ? ICON('sun') + '<span>淺色</span>' : ICON('moon') + '<span>夜色</span>';
-        btn.title = t === 'dark' ? '切換為淺色（校園綠）' : '切換為夜色（霓虹粉）';
+        btn.title = t === 'dark' ? '切換為淺色（晨光）' : '切換為夜色（霓虹粉）';
       }
     };
     let saved = '';
@@ -451,8 +451,10 @@ window.APP_UI = (() => {
         ['教務處 綜合業務組', '招生管道、入學總窗口', '03-8906143'],
         ['教務處 註冊組', '新生報到、學籍、在學證明', '03-8906112'],
         ['教務處 課務組', '新生選課、學分抵免', '03-8906122'],
+        ['總務處 出納組', '學雜費繳費單、寄發與收據', '03-8906366'],
         ['學務處 生活輔導組（學貸）', '就學貸款辦理與對保', '03-8906221'],
         ['學務處 生活輔導組（減免）', '學雜費減免、弱勢助學', '03-8906218'],
+        ['學務處 衛生保健組', '新生健康檢查、緊急傷病', '03-8906253'],
         ['學務處 課外活動組', '新生入學活動、學生社團', '03-8906232'],
       ];
       m = document.createElement('div');
@@ -596,13 +598,18 @@ window.APP_UI = (() => {
             <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
           </div>
           <p class="sheet-sub">依《115 新生入學手冊》與註冊須知整理成 ${topicCount()} 個主題，點一下就幫你問 AI</p>
-          ${TOPIC_GROUPS.map(g => `
-            <p class="sheet-sub topic-group">${ICON(g.icon)}<b>${esc(g.name)}</b></p>
-            <div class="sheet-list">${g.items.map(([t, q]) =>
-              `<button type="button" class="sheet-row sheet-btn" data-q="${esc(q)}">
-                <span class="sheet-info"><b>${esc(t)}</b><span>${esc(q)}</span></span>
-                <span class="sheet-arrow">›</span>
-              </button>`).join('')}</div>`).join('')}
+          <div class="topic-search-wrap">${ICON('search')}<input type="search" id="topicSearchInput" class="topic-search" placeholder="輸入關鍵字篩選（如：請假、宿舍、車證、企管）" aria-label="搜尋主題"></div>
+          <div id="topicGroupsBody">${TOPIC_GROUPS.map(g => `
+            <div class="topic-sec" data-g="${esc(g.id)}">
+              <p class="sheet-sub topic-group">${ICON(g.icon)}<b>${esc(g.name)}</b></p>
+              <div class="sheet-list">${g.items.map(([t, q]) =>
+                `<button type="button" class="sheet-row sheet-btn" data-q="${esc(q)}" data-kw="${esc((g.name + ' ' + t + ' ' + q).toLowerCase())}">
+                  <span class="sheet-info"><b>${esc(t)}</b><span>${esc(q)}</span></span>
+                  <span class="sheet-arrow">›</span>
+                </button>`).join('')}</div>
+            </div>`).join('')}
+            <p class="sheet-sub" id="topicEmptyHint" hidden style="text-align:center;padding:18px 0">找不到符合的主題，可以直接回首頁輸入問題問 AI</p>
+          </div>
         </div>`;
       m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
       m.querySelector('.lightbox-close').onclick = () => { m.hidden = true; };
@@ -610,6 +617,22 @@ window.APP_UI = (() => {
         m.hidden = true;
         if (onAsk) onAsk(b.dataset.q);
       });
+      const inp = m.querySelector('#topicSearchInput');
+      if (inp) inp.oninput = () => {
+        const kw = inp.value.trim().toLowerCase();
+        let vis = 0;
+        m.querySelectorAll('.topic-sec').forEach(sec => {
+          let secVis = 0;
+          sec.querySelectorAll('.sheet-btn').forEach(btn => {
+            const ok = !kw || (btn.dataset.kw || '').includes(kw);
+            btn.hidden = !ok;
+            if (ok) { secVis++; vis++; }
+          });
+          sec.hidden = secVis === 0;
+        });
+        const hint = m.querySelector('#topicEmptyHint');
+        if (hint) hint.hidden = vis > 0;
+      };
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) m.hidden = true; });
       document.body.appendChild(m);
     }
@@ -691,10 +714,10 @@ window.APP_UI = (() => {
       m.innerHTML = `
         <div class="sheet-card">
           <div class="sheet-head">
-            <h3>${ICON('calendar')}115-1 新生重要日程</h3>
+            <h3>${ICON('calendar')}115 學年度重要日程</h3>
             <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
           </div>
-          <p class="sheet-sub">點任一項目可直接問 AI 詳細規定；正式日程以學校行事曆為準</p>
+          <p class="sheet-sub">點任一項目即可問 AI 詳細規定（以學校行事曆為準）</p>
           <p class="sheet-sub"><b>接下來的重要期限</b></p>
           <div class="sheet-list">${DEADLINES.filter(d => d.end >= taipeiToday()).sort((a, b) => a.end.localeCompare(b.end)).map(d =>
             `<button type="button" class="sheet-row sheet-btn" data-q="${esc(d.q)}">
@@ -842,7 +865,7 @@ window.APP_UI = (() => {
             <button type="button" class="on" data-f="all">全部</button>
             <button type="button" data-f="ugrad">大學部</button>
             <button type="button" data-f="grad">研究所</button>
-            <button type="button" data-f="aid">減免/學貸</button>
+            <button type="button" data-f="aid">減免學貸</button>
             <button type="button" data-f="dorm">住宿生</button>
           </div>
           <div class="chk-prog">
