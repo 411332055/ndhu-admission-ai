@@ -70,6 +70,7 @@ a:hover { color: var(--green-dark); text-decoration: underline; }
 .app {
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -470,7 +471,7 @@ body.staff .msg.bot::before {
 /* ── iOS 浮動膠囊輸入列 ── */
 form.ask {
   position: sticky;
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--kb-h, 0px));
   width: calc(100% - 28px);
   max-width: 800px;
   margin: 8px auto max(10px, env(safe-area-inset-bottom));

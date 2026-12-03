@@ -928,5 +928,15 @@ window.APP_UI = (() => {
   }
   // 離開頁面時自動停止語音朗讀
   window.addEventListener('pagehide', () => { try { window.speechSynthesis?.cancel(); } catch {} });
+  // 手機鍵盤彈出時（特別是 iOS Safari / Android Chrome），即時更新 --kb-h 避免輸入框被鍵盤蓋住
+  if (window.visualViewport) {
+    const syncKb = () => {
+      const vv = window.visualViewport;
+      const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      document.documentElement.style.setProperty('--kb-h', (kb > 60 ? kb : 0) + 'px');
+    };
+    window.visualViewport.addEventListener('resize', syncKb);
+    window.visualViewport.addEventListener('scroll', syncKb);
+  }
   return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openTopicsModal, openToolsModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines };
 })();
