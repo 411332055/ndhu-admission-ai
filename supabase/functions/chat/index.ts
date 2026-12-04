@@ -480,6 +480,53 @@ const MAP_GROUPS: [RegExp, RegExp][] = [
 const FLOOR_RE = /([一二三四五六1-6])\s*[樓Ff]/;
 const FLOOR_MAP: Record<string, string> = { "1": "一", "2": "二", "3": "三", "4": "四", "5": "五", "6": "六" };
 
+// 東華課表教室代碼／教室名稱導航：即使新生沒打「平面圖」，只要問「管D203在哪」「理二305幾樓」「共B102怎麼走」也能拆解大樓與樓層並附上對應平面圖
+const CLASSROOM_BUILDINGS: { name: string; alias: RegExp; mapRe: RegExp | null; tip: string }[] = [
+  { name: "管理學院大樓", alias: /管理學院|管院|(?<![A-Za-z\u4e00-\u9fff])管(?=[A-Za-z]?\s*[B1-4]\d{2}|[A-Za-z]\d|演講|階梯|大樓)/, mapRe: /管理學院/, tip: "管理學院分為 A、B、C、D 區，進入後可依指標找對應區域的樓梯或電梯上樓。" },
+  { name: "理工一館", alias: /理工一館|理工一|理一/, mapRe: /理工一館/, tip: "理工一館位於理工學院區，共有 1～4 樓。" },
+  { name: "理工二館", alias: /理工二館|理工二|理二/, mapRe: /理工二館/, tip: "理工二館位於理工學院區，共有 1～4 樓。" },
+  { name: "理工三館", alias: /理工三館|理工三|理三/, mapRe: /理工三館/, tip: "理工三館位於理工學院區，共有 1～4 樓。" },
+  { name: "人社一館（文館）", alias: /人社一館|人社一|人一|文館|(?<![A-Za-z\u4e00-\u9fff])文(?=[A-Za-z]?\s*[B1-4]\d{2}|[A-Za-z]\d)/, mapRe: /人社一館/, tip: "人社一館又稱「文館」，教室代碼常以「文」開頭。" },
+  { name: "人社二館（共同教學大樓／共館）", alias: /人社二館|人社二|人二|共同教學|共館|(?<![A-Za-z\u4e00-\u9fff])共(?=[A-Za-z]?\s*[B1-4]\d{2}|[A-Za-z]\d|演講|階梯)/, mapRe: /人社二館/, tip: "人社二館又稱「共同教學大樓（共館）」，教室代碼常以「共」開頭。" },
+  { name: "人社三館", alias: /人社三館|人社三|人三|(?<![A-Za-z\u4e00-\u9fff])元(?=[A-Za-z]?\s*[B1-4]\d{2})/, mapRe: /人社三館/, tip: "人社三館位於人社院區，可對照下方平面圖找教室編號。" },
+  { name: "圖資大樓 A 棟（圖書館）", alias: /圖資\s*A|圖書館/, mapRe: /圖書館/, tip: "圖資大樓 A 棟為圖書館，共有 1～6 樓。" },
+  { name: "圖資大樓 B 棟（資訊中心）", alias: /圖資\s*B|資訊中心|電算中心/, mapRe: /資訊中心/, tip: "圖資大樓 B 棟為資訊中心（電腦教室與行政辦公室），共有 1～3 樓。" },
+  { name: "行政大樓", alias: /行政大樓|(?<![A-Za-z\u4e00-\u9fff])行政(?=\s*[1-6]\d{2})/, mapRe: /行政大樓/, tip: "行政大樓包含教務處（4～5 樓）、總務處、學務處等單位。" },
+  { name: "花師教育學院", alias: /花師教育學院|花師|教育學院|(?<![A-Za-z\u4e00-\u9fff])教(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, tip: "目前資料庫尚未收錄花師教育學院室內樓層圖，請先參考下方全校校園導覽平面圖找到花師教育學院位置。" },
+  { name: "原住民民族學院", alias: /原住民民族學院|原民院|民階梯|(?<![A-Za-z\u4e00-\u9fff])民(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, tip: "目前資料庫尚未收錄原民院室內樓層圖，請先參考下方全校校園導覽平面圖找到原住民民族學院位置。" },
+  { name: "環境暨海洋學院", alias: /環境暨海洋學院|環境學院|環院|(?<![A-Za-z\u4e00-\u9fff])環(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, tip: "目前資料庫尚未收錄環境學院室內樓層圖，請先參考下方全校校園導覽平面圖找到環境暨海洋學院位置。" },
+  { name: "藝術學院", alias: /藝術學院|藝院|(?<![A-Za-z\u4e00-\u9fff])藝(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, tip: "目前資料庫尚未收錄藝術學院室內樓層圖，請先參考下方全校校園導覽平面圖找到藝術學院位置。" },
+];
+const NON_CLASSROOM_RE = /學雜費|繳費|貸款|減免|獎學金|獎助|弱勢|退費|休學|退學|轉系|轉學|抵免|選課|加退選|停修|畢業|學分|簡章|名額|成績|兵役|體檢|健檢|請假|宿舍|車證|電話|分機|信箱|密碼/;
+
+function parseClassroomQuery(question: string) {
+  const q = String(question ?? "").trim();
+  if (!q || q.length > 45 || NON_CLASSROOM_RE.test(q)) return null;
+  const b = CLASSROOM_BUILDINGS.find((x) => x.alias.test(q));
+  if (!b) return null;
+  // 抓教室編號（例如 D203、B105、305、B101）或明確詢問位置／樓層
+  const roomMatch = q.match(/(?:^|[\s\-－—、，,管文共理一二三教民環藝館樓院棟室])([A-Za-z])?\s*-?\s*(B1\d{2}|[1-6]\d{2})(?![\d])/i);
+  const floorOnly = q.match(FLOOR_RE);
+  const asksWhere = /在哪|哪裡|哪里|怎麼走|怎麼找|怎麼去|幾樓|樓層|教室|位置|演講廳|階梯|平面圖|地圖/.test(q);
+  if (!roomMatch && !asksWhere) return null;
+  const zone = roomMatch?.[1] ? roomMatch[1].toUpperCase() : "";
+  const roomNum = roomMatch?.[2] ? roomMatch[2].toUpperCase() : "";
+  let floorNum = "";
+  let floorZh = "";
+  if (roomNum.startsWith("B1")) {
+    floorNum = "B1";
+    floorZh = "地下一樓（B1）";
+  } else if (roomNum) {
+    floorNum = roomNum[0];
+    floorZh = `${FLOOR_MAP[floorNum] ?? floorNum}樓（${floorNum}F）`;
+  } else if (floorOnly) {
+    const f = floorOnly[1];
+    floorZh = `${FLOOR_MAP[f] ?? f}樓`;
+    floorNum = Object.entries(FLOOR_MAP).find(([, zh]) => zh === (FLOOR_MAP[f] ?? f))?.[0] ?? "";
+  }
+  return { building: b, zone, roomNum, floorNum, floorZh };
+}
+
 function matchFloorplans(question: string, rows: { source: string; content?: string; image_url: string }[]) {
   const seen = new Set<string>();
   const uniq = rows.filter((r) => r?.image_url && !seen.has(r.image_url) && seen.add(r.image_url));
@@ -693,7 +740,48 @@ async function chat(
 
   const logQuestion = imgPart ? `[圖片] ${question}` : question;
 
-  // 省 token 捷徑：單純查詢平面圖／地圖時，優先精準比對資料庫中有 image_url 的平面圖（0 消耗 Gemini 生成額度、避免被純文字段擠掉）
+  // 省 token 捷徑 1：教室代碼／教室名稱導航（如「管D203在哪」「理二305幾樓」「共B102怎麼走」），自動拆解大樓與樓層並附上對應樓層圖＋全校地圖
+  const roomInfo = !imgPart ? parseClassroomQuery(question) : null;
+  if (roomInfo && !/平面圖|地圖|配置圖/.test(question)) {
+    const { data: imgRows } = await sb.from("kb_chunks").select("source, content, image_url")
+      .eq("audience", "public").not("image_url", "is", null).limit(80);
+    const seen = new Set<string>();
+    const uniq = (imgRows ?? []).filter((r: any) => r?.image_url && !seen.has(r.image_url) && seen.add(r.image_url));
+    let bMaps = roomInfo.building.mapRe ? uniq.filter((r: any) => roomInfo.building.mapRe!.test(r.source)) : [];
+    if (roomInfo.floorNum && roomInfo.floorNum !== "B1" && bMaps.length > 1) {
+      const flZh = FLOOR_MAP[roomInfo.floorNum];
+      const exact = bMaps.filter((r: any) => r.source.includes(`${flZh}樓`));
+      if (exact.length) bMaps = exact;
+    }
+    const campusMap = uniq.find((r: any) => /校園導覽平面圖/.test(r.source));
+    const chosen = [...bMaps.slice(0, 4), ...(campusMap ? [campusMap] : [])];
+    if (chosen.length) {
+      const codeLabel = `${roomInfo.zone}${roomInfo.roomNum}`.trim();
+      const lines = [
+        `這間教室位於 **${roomInfo.building.name}**${roomInfo.zone ? `（**${roomInfo.zone} 區／${roomInfo.zone} 棟**）` : ""}${roomInfo.floorZh ? `的 **${roomInfo.floorZh}**` : ""}${codeLabel ? `（教室編號：**${codeLabel}**）` : ""}！`,
+        "",
+        "**怎麼找最快：**",
+        `- **第 1 步（找大樓）**：先點下方「**國立東華大學校園導覽平面圖**」確認 **${roomInfo.building.name}** 在校區的位置。`,
+        `- **第 2 步（看樓層與教室）**：${roomInfo.floorZh ? `東華教室編號的第一碼代表樓層（${codeLabel || roomInfo.floorNum} → **${roomInfo.floorZh}**）。` : ""}${roomInfo.building.tip}`,
+        bMaps.length ? "- **第 3 步（放大對照）**：直接點開下方的教學樓平面圖，可用雙指放大查看詳細教室位置、樓梯與電梯方向。" : "",
+        "- **小提醒**：課表若看不到確切教室，也可到「全校課程查詢系統」點教室前編號查看大樓閃爍位置。",
+      ].filter(Boolean).join("\n");
+      const mapSources = chosen.map((x: any) => x.source);
+      const mapImages = chosen.map((x: any) => ({ source: x.source, url: x.image_url }));
+      const [{ data: logRow }, links] = await Promise.all([
+        sb.from("chat_logs").insert({
+          question: logQuestion, answer: lines, sources: mapSources, top_score: top, answered: true, status: "full", role,
+        }).select("id").single(),
+        sourceLinks(mapSources),
+      ]);
+      if (cacheKey) {
+        await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, top_score: top, vec: roundVec(qv) });
+      }
+      return json({ answer: lines, sources: mapSources, links, images: mapImages, internal: [], top_score: top, log_id: logRow?.id ?? null });
+    }
+  }
+
+  // 省 token 捷徑 2：單純查詢平面圖／地圖時，優先精準比對資料庫中有 image_url 的平面圖（0 消耗 Gemini 生成額度、避免被純文字段擠掉）
   const asksMapOnly = !imgPart && question.length <= 28 && /平面圖|地圖|配置圖/.test(question)
     && !/怎麼申請|費用|多少錢|期限|時間|資格|學分|退學|減免|貸款|報到/.test(question);
   if (asksMapOnly) {

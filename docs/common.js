@@ -568,11 +568,12 @@ window.APP_UI = (() => {
       ['研究所選課、抵免、兵役', '研究所新生選課時間是什麼時候？'],
     ] },
     { id: 'life', icon: 'map', name: '生活交通', items: [
+      ['找教室與教學樓平面圖', '管D203 在哪裡？在幾樓？'],
+      ['校園導覽平面圖', '東華校園導覽平面圖'],
       ['入學活動與暑期先修', '新生入學活動有哪些？什麼時候？'],
       ['公車、火車與校內 ATM', '怎麼從花蓮火車站或志學車站到東華？'],
       ['車輛識別證與停車規則', '機車進校園要怎麼申請識別證？'],
       ['周邊美食與生活圈', '東華附近哪裡可以吃飯？'],
-      ['校園導覽平面圖', '東華校園導覽平面圖'],
     ] },
     { id: 'rights', icon: 'shield', name: '權益電話', items: [
       ['兵役緩徵與儘後召集', '新生兵役緩徵要怎麼申請？'],
@@ -654,6 +655,10 @@ window.APP_UI = (() => {
           <p class="sheet-sub">已為你分類收納常用工具，點一下就能打開</p>
           <p class="sheet-sub topic-group">${ICON('checklist')}<b>新生實用工具</b></p>
           <div class="sheet-list">
+            <button type="button" class="sheet-row sheet-btn" data-act="classroom">
+              <span class="sheet-info"><b>${ICON('map')}找教室與教學樓平面圖</b><span>輸入課表教室代碼（如 管D203、理二305）查大樓與樓層</span></span>
+              <span class="sheet-arrow">›</span>
+            </button>
             <button type="button" class="sheet-row sheet-btn" data-act="checklist">
               <span class="sheet-info"><b>${ICON('checklist')}115 新生入學檢核表</b><span>勾選追蹤報到、繳費、宿舍與健檢進度</span></span>
               <span class="sheet-arrow">›</span>
@@ -688,6 +693,61 @@ window.APP_UI = (() => {
       m.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
         m.hidden = true;
         actions[b.dataset.act]?.();
+      });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) m.hidden = true; });
+      document.body.appendChild(m);
+    }
+    m.hidden = false;
+  }
+
+  function openClassroomModal(onAsk) {
+    let m = document.getElementById('ndhu-classroom-modal');
+    if (!m) {
+      const buildings = [
+        ['國立東華大學全校校園導覽地圖', '找各學院大樓、宿舍、志學門相對位置', '東華校園導覽平面圖'],
+        ['管理學院大樓（管A / 管B / 管C / 管D）', '管院各樓層教室、研討室與系辦', '管理學院平面圖'],
+        ['人社一館（文館・文A / 文B / 文C）', '人文社會科學學院一館教室配置', '人社一館平面圖'],
+        ['人社二館（共同教學大樓・共A / 共B）', '共同科目、通識與大講堂教室', '人社二館平面圖'],
+        ['人社三館（人三）', '人社三館教室與演講廳', '人社三館平面圖'],
+        ['理工一館（理一・1～4 樓）', '理工一館各樓層教室與實驗室', '理工一館平面圖'],
+        ['理工二館（理二・1～4 樓）', '理工二館各樓層教室與大講堂', '理工二館平面圖'],
+        ['理工三館（理三・1～4 樓）', '理工三館各樓層教室與實驗室', '理工三館平面圖'],
+        ['圖資大樓（A棟圖書館／B棟資訊中心）', '圖書館 1～6 樓與電腦教室 1～3 樓', '圖書館平面圖'],
+        ['行政大樓（教務處／總務處／學務處）', '辦理註冊、繳費、減免與各處室位置', '行政大樓平面圖'],
+      ];
+      m = document.createElement('div');
+      m.id = 'ndhu-classroom-modal';
+      m.className = 'lightbox';
+      m.innerHTML = `
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3>${ICON('map')}找教室與教學樓平面圖</h3>
+            <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
+          </div>
+          <p class="sheet-sub">輸入課表上的教室代碼（前字＝大樓、首碼＝樓層，如 <b>管D203</b>＝管院 D 區 2 樓）</p>
+          <form id="roomSearchForm" style="display:flex;gap:8px;margin-bottom:12px">
+            <div class="topic-search-wrap" style="flex:1;margin:0">${ICON('search')}<input type="text" id="roomCodeInput" class="topic-search" placeholder="輸入教室代碼，例如：管D203、理二305、共B102" aria-label="教室代碼"></div>
+            <button type="submit" class="primary" style="min-height:40px;padding:0 16px;border-radius:14px">查詢</button>
+          </form>
+          <p class="sheet-sub topic-group">${ICON('map')}<b>直接查看各棟平面圖</b></p>
+          <div class="sheet-list">${buildings.map(([name, desc, q]) =>
+            `<button type="button" class="sheet-row sheet-btn" data-q="${esc(q)}">
+              <span class="sheet-info"><b>${esc(name)}</b><span>${esc(desc)}</span></span>
+              <span class="sheet-arrow">›</span>
+            </button>`).join('')}</div>
+        </div>`;
+      m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
+      m.querySelector('.lightbox-close').onclick = () => { m.hidden = true; };
+      m.querySelector('#roomSearchForm').onsubmit = e => {
+        e.preventDefault();
+        const code = (m.querySelector('#roomCodeInput').value || '').trim();
+        if (!code) return;
+        m.hidden = true;
+        if (onAsk) onAsk(`${code} 在哪裡？在幾樓？`);
+      };
+      m.querySelectorAll('.sheet-btn').forEach(b => b.onclick = () => {
+        m.hidden = true;
+        if (onAsk) onAsk(b.dataset.q);
       });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) m.hidden = true; });
       document.body.appendChild(m);
@@ -965,5 +1025,5 @@ window.APP_UI = (() => {
     window.visualViewport.addEventListener('resize', syncKb);
     window.visualViewport.addEventListener('scroll', syncKb);
   }
-  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openTopicsModal, openToolsModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines };
+  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines };
 })();

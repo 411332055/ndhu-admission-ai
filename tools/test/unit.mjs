@@ -367,6 +367,30 @@ console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字"
   check("問不存在的大樓平面圖不亂配", matchFloorplans("火星學院平面圖", sample).length === 0);
 }
 
+// 21. 教室代碼與樓層導航：直接輸入課表教室名稱（不打「平面圖」）也能拆解大樓、區域、樓層，且不誤判一般問題
+{
+  const rmCode = [
+    grab(/^const FLOOR_RE = .*;$/m, "FLOOR_RE"),
+    grab(/^const FLOOR_MAP[^=]*= .*;$/m, "FLOOR_MAP").replace(": Record<string, string>", ""),
+    grab(/const CLASSROOM_BUILDINGS[\s\S]*?\];/, "CLASSROOM_BUILDINGS").replace(": { name: string; alias: RegExp; mapRe: RegExp | null; tip: string }[]", ""),
+    grab(/^const NON_CLASSROOM_RE = .*;$/m, "NON_CLASSROOM_RE"),
+    grab(/function parseClassroomQuery[\s\S]*?\n\}/, "parseClassroomQuery").replace("(question: string)", "(question)"),
+    "return { parseClassroomQuery };",
+  ].join("\n");
+  const { parseClassroomQuery } = new Function(rmCode)();
+  const c1 = parseClassroomQuery("管D203 在哪裡？在幾樓？");
+  check("「管D203」判讀為管理學院・D區・2樓", c1?.building?.name === "管理學院大樓" && c1?.zone === "D" && c1?.floorNum === "2");
+  const c2 = parseClassroomQuery("理二C305 怎麼找");
+  check("「理二C305」判讀為理工二館・C區・3樓", c2?.building?.name === "理工二館" && c2?.zone === "C" && c2?.floorNum === "3");
+  const c3 = parseClassroomQuery("共B102 在幾樓？");
+  check("「共B102」判讀為人社二館・B區・1樓", c3?.building?.name?.includes("人社二館") && c3?.floorNum === "1");
+  const c4 = parseClassroomQuery("文A201");
+  check("只打「文A201」也能判讀為人社一館・A區・2樓", c4?.building?.name?.includes("人社一館") && c4?.zone === "A" && c4?.floorNum === "2");
+  const c5 = parseClassroomQuery("花師 B203 在哪");
+  check("「花師 B203」判讀為花師教育學院・2樓", c5?.building?.name === "花師教育學院" && c5?.floorNum === "2");
+  check("一般學務問題「管院企管系畢業要修幾學分？」不被誤判成找教室", parseClassroomQuery("管院企管系畢業要修幾學分？") === null);
+}
+
 console.log("\n17. 自製圖示與主題（不用 emoji，每個圖示都存在）");
 {
   const icons = read("docs/icons.js");
