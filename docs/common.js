@@ -124,7 +124,7 @@ window.APP_UI = (() => {
       bubble.classList.remove('searching');
     };
   }
-  function openLightbox(url, caption, pin) {
+  function openLightbox(url, caption, pins) {
     let lb = document.getElementById('ndhu-lightbox');
     if (!lb) {
       lb = document.createElement('div');
@@ -142,7 +142,7 @@ window.APP_UI = (() => {
             <a class="lightbox-open" target="_blank" rel="noopener noreferrer">原圖 ${ICON('external', 'trail')}</a>
             <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
           </div>
-          <div class="lightbox-body"><div class="lightbox-stage"><img alt="" draggable="false"><span class="map-pin" hidden></span></div></div>
+          <div class="lightbox-body"><div class="lightbox-stage"><img alt="" draggable="false"><div class="lightbox-pins"></div></div></div>
           <div class="lightbox-hint">雙指縮放／滾輪縮放・拖曳移動・點兩下快速放大（不會縮放整個網頁）</div>
         </div>`;
       const body = lb.querySelector('.lightbox-body');
@@ -243,20 +243,12 @@ window.APP_UI = (() => {
     lb.querySelector('.lightbox-title').textContent = caption || '圖片檢視';
     lb.querySelector('.lightbox-open').href = url;
     const img = lb.querySelector('.lightbox-stage img');
-    const lbPin = lb.querySelector('.lightbox-stage .map-pin');
+    const lbPins = lb.querySelector('.lightbox-stage .lightbox-pins');
     img.src = url;
     img.alt = caption || '圖片';
-    if (lbPin) {
-      if (pin && typeof pin.x === 'number' && typeof pin.y === 'number') {
-        lbPin.style.left = `${pin.x}%`;
-        lbPin.style.top = `${pin.y}%`;
-        lbPin.setAttribute('aria-label', pin.label || '目標位置');
-        lbPin.innerHTML = `<span class="map-pin-ring"></span><span class="map-pin-dot"></span><span class="map-pin-label">${esc(pin.label || '目標位置')}</span>`;
-        lbPin.hidden = false;
-      } else {
-        lbPin.hidden = true;
-        lbPin.innerHTML = '';
-      }
+    if (lbPins) {
+      const list = Array.isArray(pins) ? pins : (pins && typeof pins.x === 'number' ? [pins] : []);
+      lbPins.innerHTML = list.map(renderPinHtml).join('');
     }
     if (lb._resetZoom) lb._resetZoom();
     document.documentElement.style.overflow = 'hidden';
@@ -264,15 +256,16 @@ window.APP_UI = (() => {
   }
   function renderPinHtml(pin) {
     if (!pin || typeof pin.x !== 'number' || typeof pin.y !== 'number') return '';
-    return `<span class="map-pin" style="left:${pin.x}%;top:${pin.y}%" aria-label="${esc(pin.label || '目標位置')}"><span class="map-pin-ring"></span><span class="map-pin-dot"></span><span class="map-pin-label">${esc(pin.label || '目標位置')}</span></span>`;
+    const cls = pin.kind === 'start' ? 'map-pin map-pin-start' : 'map-pin';
+    return `<span class="${cls}" style="left:${pin.x}%;top:${pin.y}%" aria-label="${esc(pin.label || '目標位置')}"><span class="map-pin-ring"></span><span class="map-pin-dot"></span><span class="map-pin-label">${esc(pin.label || '目標位置')}</span></span>`;
   }
   function renderImages(images) {
     if (!Array.isArray(images) || !images.length) return '';
     return `<div class="ans-images">${images.map(it => {
-      const hasPin = it.pin && typeof it.pin.x === 'number' && typeof it.pin.y === 'number';
-      const pinAttr = hasPin ? ` data-pin="${esc(JSON.stringify(it.pin))}"` : '';
+      const pins = Array.isArray(it.pins) && it.pins.length ? it.pins : (it.pin && typeof it.pin.x === 'number' && typeof it.pin.y === 'number' ? [it.pin] : []);
+      const pinAttr = pins.length ? ` data-pins="${esc(JSON.stringify(pins))}"` : '';
       return `<figure class="ans-img-card" data-url="${esc(it.url)}" data-cap="${esc(it.source || '平面圖')}"${pinAttr}>
-        <div class="ans-img-wrap"><div class="pin-stage"><img src="${esc(it.url)}" alt="${esc(it.source || '平面圖')}" loading="lazy" decoding="async">${hasPin ? renderPinHtml(it.pin) : ''}</div></div>
+        <div class="ans-img-wrap"><div class="pin-stage"><img src="${esc(it.url)}" alt="${esc(it.source || '平面圖')}" loading="lazy" decoding="async">${pins.map(renderPinHtml).join('')}</div></div>
         <figcaption><span>${ICON('map')}${esc(it.source || '平面圖')}</span><span class="zoom-hint">${ICON('search')}點擊放大</span></figcaption>
       </figure>`;
     }).join('')}</div>`;
@@ -280,9 +273,9 @@ window.APP_UI = (() => {
   function bindImageCards(root) {
     root.querySelectorAll('.ans-img-card').forEach(card => {
       card.onclick = () => {
-        let pin = null;
-        if (card.dataset.pin) { try { pin = JSON.parse(card.dataset.pin); } catch {} }
-        openLightbox(card.dataset.url, card.dataset.cap, pin);
+        let pins = [];
+        if (card.dataset.pins) { try { pins = JSON.parse(card.dataset.pins); } catch {} }
+        openLightbox(card.dataset.url, card.dataset.cap, pins);
       };
     });
   }

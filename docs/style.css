@@ -1063,6 +1063,24 @@ html[data-theme="dark"] .cat-badge.staff { background: #192842; color: #9fc0ff; 
   border: 4px solid transparent;
   border-top-color: rgba(185, 28, 28, 0.94);
 }
+.map-pin.map-pin-start .map-pin-ring {
+  background: rgba(16, 185, 129, 0.38);
+}
+.map-pin.map-pin-start .map-pin-dot {
+  background: #10b981;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.65);
+}
+.map-pin.map-pin-start .map-pin-label {
+  background: rgba(4, 120, 87, 0.95);
+}
+.map-pin.map-pin-start .map-pin-label::after {
+  border-top-color: rgba(4, 120, 87, 0.95);
+}
+.lightbox-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 @keyframes mapPinPulse {
   0% { transform: translate(-50%, -50%) scale(0.55); opacity: 0.95; }
   75% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }

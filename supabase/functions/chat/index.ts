@@ -499,6 +499,65 @@ const CLASSROOM_BUILDINGS: { name: string; alias: RegExp; mapRe: RegExp | null; 
 ];
 const NON_CLASSROOM_RE = /學雜費|繳費|貸款|減免|獎學金|獎助|弱勢|退費|休學|退學|轉系|轉學|抵免|選課|加退選|停修|畢業|學分|簡章|名額|成績|兵役|體檢|健檢|請假|宿舍|車證|電話|分機|信箱|密碼/;
 
+// 校內常見宿舍、餐廳、運動場與校門地標（用於「從 A 到 B 怎麼走」起終點雙標記與 Google Maps 導航）
+const CAMPUS_LANDMARKS: { name: string; alias: RegExp; mapRe: RegExp | null; pin: { x: number; y: number; label: string }; gmap: string }[] = [
+  { name: "迎曦莊（學生宿舍七）", alias: /迎曦莊|迎曦/, mapRe: null, pin: { x: 74.5, y: 58.0, label: "迎曦莊" }, gmap: "國立東華大學 迎曦莊" },
+  { name: "沁月莊（學生宿舍六）", alias: /沁月莊|沁月/, mapRe: null, pin: { x: 73.5, y: 49.0, label: "沁月莊" }, gmap: "國立東華大學 沁月莊" },
+  { name: "行雲莊（學生宿舍五）", alias: /行雲莊|行雲/, mapRe: null, pin: { x: 64.5, y: 43.0, label: "行雲莊" }, gmap: "國立東華大學 行雲莊" },
+  { name: "向晴莊（學生宿舍四）", alias: /向晴莊|向晴/, mapRe: null, pin: { x: 17.5, y: 42.5, label: "向晴莊" }, gmap: "國立東華大學 向晴莊" },
+  { name: "涵星莊（學生宿舍三）", alias: /涵星莊|涵星/, mapRe: null, pin: { x: 15.5, y: 46.0, label: "涵星莊" }, gmap: "國立東華大學 涵星莊" },
+  { name: "仰山莊（學生宿舍二）", alias: /仰山莊|仰山/, mapRe: null, pin: { x: 14.5, y: 51.0, label: "仰山莊" }, gmap: "國立東華大學 仰山莊" },
+  { name: "擷雲莊（學生宿舍一）", alias: /擷雲莊|擷雲/, mapRe: null, pin: { x: 13.5, y: 67.5, label: "擷雲莊" }, gmap: "國立東華大學 擷雲莊" },
+  { name: "學活園區（學生活動中心）", alias: /學活園區|學生活動中心|學活/, mapRe: null, pin: { x: 42.5, y: 50.5, label: "學活園區" }, gmap: "國立東華大學 學生活動中心" },
+  { name: "湖畔餐廳", alias: /湖畔餐廳|湖畔/, mapRe: null, pin: { x: 46.5, y: 68.5, label: "湖畔餐廳" }, gmap: "國立東華大學 湖畔餐廳" },
+  { name: "多容館", alias: /多容館|多容/, mapRe: null, pin: { x: 13.5, y: 56.0, label: "多容館" }, gmap: "國立東華大學 多容館" },
+  { name: "集賢館", alias: /集賢館|集賢/, mapRe: null, pin: { x: 68.5, y: 46.5, label: "集賢館" }, gmap: "國立東華大學 集賢館" },
+  { name: "東華會館", alias: /東華會館|會館/, mapRe: null, pin: { x: 56.5, y: 85.0, label: "東華會館" }, gmap: "國立東華大學 東華會館" },
+  { name: "洄瀾學院", alias: /洄瀾學院|洄瀾/, mapRe: null, pin: { x: 63.0, y: 87.5, label: "洄瀾學院" }, gmap: "國立東華大學 洄瀾學院" },
+  { name: "游泳池", alias: /游泳池|泳池/, mapRe: null, pin: { x: 27.5, y: 35.5, label: "游泳池" }, gmap: "國立東華大學 游泳池" },
+  { name: "運動場（操場）", alias: /運動場|操場|田徑場/, mapRe: null, pin: { x: 36.2, y: 21.0, label: "運動場" }, gmap: "國立東華大學 運動場" },
+  { name: "體育館", alias: /體育館/, mapRe: null, pin: { x: 42.5, y: 30.5, label: "體育館" }, gmap: "國立東華大學 體育館" },
+  { name: "志學門（後門）", alias: /志學門|後門|志學街口/, mapRe: null, pin: { x: 33.5, y: 6.5, label: "志學門" }, gmap: "國立東華大學 志學門" },
+  { name: "東華大門（前門）", alias: /東華大門|學校大門|正門|前門|警衛室/, mapRe: null, pin: { x: 41.5, y: 92.5, label: "東華大門" }, gmap: "國立東華大學 大門" },
+];
+const NON_ROUTE_RE = /學雜費|繳費|貸款|減免|獎學金|獎助|弱勢|退費|休學|退學|轉系|轉學|抵免|選課|加退選|停修|畢業|學分|簡章|名額|成績|兵役|體檢|健檢|請假|車證|電話|分機|信箱|密碼|申請|床位|室友|開放時間|幾點/;
+
+function parseCampusRoute(question: string) {
+  const q = String(question ?? "").trim();
+  if (!q || q.length > 55 || NON_ROUTE_RE.test(q)) return null;
+  const allPlaces = [
+    ...CLASSROOM_BUILDINGS.map((b) => ({ ...b, gmap: `國立東華大學 ${b.pin.label}` })),
+    ...CAMPUS_LANDMARKS,
+  ];
+  const found: { place: typeof allPlaces[number]; idx: number }[] = [];
+  const seen = new Set<string>();
+  for (const p of allPlaces) {
+    const m = q.match(p.alias);
+    if (m && typeof m.index === "number" && !seen.has(p.pin.label)) {
+      seen.add(p.pin.label);
+      found.push({ place: p, idx: m.index });
+    }
+  }
+  found.sort((a, b) => a.idx - b.idx);
+  if (found.length >= 2 && /到|去|往|走|騎|多遠|多久|路線|導航|距離|怎麼走|怎麼去|→|->/.test(q)) {
+    const origin = found[0].place;
+    const dest = found[1].place;
+    const dx = (dest.pin.x - origin.pin.x) * 20.5;
+    const dy = (dest.pin.y - origin.pin.y) * 17.5;
+    const meters = Math.max(80, Math.round((Math.hypot(dx, dy) * 1.28) / 10) * 10);
+    const walkMin = Math.max(1, Math.round(meters / 75));
+    const bikeMin = Math.max(1, Math.round(meters / 210));
+    const gmapUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin.gmap)}&destination=${encodeURIComponent(dest.gmap)}&travelmode=walking`;
+    return { type: "route" as const, origin, dest, meters, walkMin, bikeMin, gmapUrl };
+  }
+  if (found.length === 1 && /在哪|哪裡|哪里|怎麼走|怎麼找|怎麼去|位置/.test(q) && CAMPUS_LANDMARKS.some((l) => l.pin.label === found[0].place.pin.label)) {
+    const target = found[0].place;
+    const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(target.gmap)}`;
+    return { type: "single" as const, target, gmapUrl };
+  }
+  return null;
+}
+
 function parseClassroomQuery(question: string) {
   const q = String(question ?? "").trim();
   if (!q || q.length > 45 || NON_CLASSROOM_RE.test(q)) return null;
@@ -777,6 +836,79 @@ async function chat(
   const top = hits?.[0]?.similarity ?? null;
 
   const logQuestion = imgPart ? `[圖片] ${question}` : question;
+
+  // 省 token 捷徑 0：校內兩點導航（如「迎曦莊到理工二館怎麼走」「志學門到管院多遠」）或單一生活地標定位（如「迎曦莊在哪裡」）
+  const routeInfo = !imgPart ? parseCampusRoute(question) : null;
+  if (routeInfo) {
+    const { data: imgRows } = await sb.from("kb_chunks").select("source, content, image_url")
+      .eq("audience", "public").not("image_url", "is", null).limit(80);
+    const seen = new Set<string>();
+    const uniq = (imgRows ?? []).filter((r: any) => r?.image_url && !seen.has(r.image_url) && seen.add(r.image_url));
+    const campusMap = uniq.find((r: any) => /校園導覽平面圖/.test(r.source));
+    if (campusMap) {
+      if (routeInfo.type === "route") {
+        const { origin, dest, meters, walkMin, bikeMin, gmapUrl } = routeInfo;
+        let destMaps = dest.mapRe ? uniq.filter((r: any) => dest.mapRe!.test(r.source)) : [];
+        const fm = question.match(/(?:[A-Za-z])?\s*([1-6])\d{2}(?!\d)/) || question.match(FLOOR_RE);
+        if (fm && destMaps.length > 1) {
+          const flZh = FLOOR_MAP[fm[1]] ?? fm[1];
+          const exact = destMaps.filter((r: any) => r.source.includes(`${flZh}樓`));
+          if (exact.length) destMaps = exact;
+        }
+        const chosen = [campusMap, ...destMaps.slice(0, 2)];
+        const distText = meters >= 1000 ? `約 ${(meters / 1000).toFixed(2)} 公里` : `約 ${meters} 公尺`;
+        const lines = [
+          `已為你在下方全校地圖標出 **${origin.name} → ${dest.name}** 的起終點位置！`,
+          "",
+          `- **預估距離與時間**：${distText}，步行約 **${walkMin} 分鐘**／騎腳踏車約 **${bikeMin} 分鐘**（實際時間依路線與路口微調）。`,
+          `- **即時手機導航**：[開啟 Google Maps 步行導航（${origin.pin.label} → ${dest.pin.label}）](${gmapUrl})`,
+          "- **怎麼看地圖**：下方「**國立東華大學校園導覽平面圖**」上，**綠點**是起點、**紅點**是終點，點開圖片可雙指放大看校內人行與自行車道。",
+          destMaps.length ? `- **抵達後找教室**：已一併附上 **${dest.pin.label}** 室內平面圖，抵達大樓後可直接放大對照樓層與教室編號。` : "",
+        ].filter(Boolean).join("\n");
+        const mapSources = chosen.map((x: any) => x.source);
+        const mapImages = chosen.map((x: any) => ({
+          source: x.source,
+          url: x.image_url,
+          ...(/校園導覽平面圖/.test(x.source) ? {
+            pins: [
+              { x: origin.pin.x, y: origin.pin.y, label: `起：${origin.pin.label}`, kind: "start" },
+              { x: dest.pin.x, y: dest.pin.y, label: `終：${dest.pin.label}`, kind: "end" },
+            ],
+          } : {}),
+        }));
+        const [{ data: logRow }, links] = await Promise.all([
+          sb.from("chat_logs").insert({
+            question: logQuestion, answer: lines, sources: mapSources, top_score: top, answered: true, status: "full", role,
+          }).select("id").single(),
+          sourceLinks(mapSources),
+        ]);
+        if (cacheKey) {
+          await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, top_score: top, vec: roundVec(qv) });
+        }
+        return json({ answer: lines, sources: mapSources, links, images: mapImages, internal: [], top_score: top, log_id: logRow?.id ?? null });
+      } else {
+        const { target, gmapUrl } = routeInfo;
+        const lines = [
+          `已為你在下方「**國立東華大學校園導覽平面圖**」上標出 **${target.name}** 的閃爍定位紅點！`,
+          "",
+          `- **即時手機導航**：[在 Google Maps 查看 ${target.pin.label} 位置](${gmapUrl})`,
+          "- **提示**：點擊下方地圖即可全螢幕雙指放大，也可以直接問我「從迎曦莊到理工二館怎麼走」查詢校內兩點路線。",
+        ].join("\n");
+        const mapSources = [campusMap.source];
+        const mapImages = [{ source: campusMap.source, url: campusMap.image_url, pin: target.pin }];
+        const [{ data: logRow }, links] = await Promise.all([
+          sb.from("chat_logs").insert({
+            question: logQuestion, answer: lines, sources: mapSources, top_score: top, answered: true, status: "full", role,
+          }).select("id").single(),
+          sourceLinks(mapSources),
+        ]);
+        if (cacheKey) {
+          await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, top_score: top, vec: roundVec(qv) });
+        }
+        return json({ answer: lines, sources: mapSources, links, images: mapImages, internal: [], top_score: top, log_id: logRow?.id ?? null });
+      }
+    }
+  }
 
   // 省 token 捷徑 1：教室代碼／教室名稱導航（如「管D203在哪」「理二305幾樓」「共B102怎麼走」），自動拆解大樓與樓層、全校地圖打亮紅點，並用 AI 看樓層圖指出教室方位
   const roomInfo = !imgPart ? parseClassroomQuery(question) : null;

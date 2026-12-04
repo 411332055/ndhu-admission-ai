@@ -395,6 +395,29 @@ console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字"
   check("一般學務問題「管院企管系畢業要修幾學分？」不被誤判成找教室", parseClassroomQuery("管院企管系畢業要修幾學分？") === null);
 }
 
+// 22. 校內兩點導航與宿舍／生活地標定位（迎曦莊→理工二館、單一地標查詢、不誤判一般宿舍申請題）
+{
+  const rtCode = [
+    grab(/const CLASSROOM_BUILDINGS[\s\S]*?\];/, "CLASSROOM_BUILDINGS").replace(": { name: string; alias: RegExp; mapRe: RegExp | null; pin: { x: number; y: number; label: string }; tip: string }[]", ""),
+    grab(/const CAMPUS_LANDMARKS[\s\S]*?\];/, "CAMPUS_LANDMARKS").replace(": { name: string; alias: RegExp; mapRe: RegExp | null; pin: { x: number; y: number; label: string }; gmap: string }[]", ""),
+    grab(/^const NON_ROUTE_RE = .*;$/m, "NON_ROUTE_RE"),
+    grab(/function parseCampusRoute[\s\S]*?\n\}/, "parseCampusRoute")
+      .replace("(question: string)", "(question)")
+      .replace(": { place: typeof allPlaces[number]; idx: number }[]", "")
+      .replace("new Set<string>()", "new Set()")
+      .replace(/ as const/g, ""),
+    "return { parseCampusRoute, CAMPUS_LANDMARKS };",
+  ].join("\n");
+  const { parseCampusRoute, CAMPUS_LANDMARKS } = new Function(rtCode)();
+  const r1 = parseCampusRoute("從迎曦莊到理工二館怎麼走？");
+  check("「從迎曦莊到理工二館怎麼走？」判讀為兩點導航（迎曦莊→理工二館）", r1?.type === "route" && r1.origin.pin.label === "迎曦莊" && r1.dest.pin.label === "理工二館" && r1.walkMin >= 4 && r1.walkMin <= 12);
+  check("兩點導航自動產生 Google Maps 步行導航連結", r1?.gmapUrl?.startsWith("https://www.google.com/maps/dir/?api=1&") && r1.gmapUrl.includes("travelmode=walking"));
+  const r2 = parseCampusRoute("迎曦莊在哪裡？");
+  check("單一地標「迎曦莊在哪裡？」判讀為地標定位", r2?.type === "single" && r2.target.pin.label === "迎曦莊");
+  check("全部 18 個校內生活／宿舍地標皆具備有效座標", CAMPUS_LANDMARKS.length >= 18 && CAMPUS_LANDMARKS.every((p) => p.pin.x > 0 && p.pin.x < 100 && p.pin.y > 0 && p.pin.y < 100));
+  check("一般宿舍行政題「迎曦莊宿舍怎麼申請床位？」不被誤判成導航", parseCampusRoute("迎曦莊宿舍怎麼申請床位？") === null);
+}
+
 console.log("\n17. 自製圖示與主題（不用 emoji，每個圖示都存在）");
 {
   const icons = read("docs/icons.js");
