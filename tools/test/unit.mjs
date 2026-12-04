@@ -372,14 +372,18 @@ console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字"
   const rmCode = [
     grab(/^const FLOOR_RE = .*;$/m, "FLOOR_RE"),
     grab(/^const FLOOR_MAP[^=]*= .*;$/m, "FLOOR_MAP").replace(": Record<string, string>", ""),
-    grab(/const CLASSROOM_BUILDINGS[\s\S]*?\];/, "CLASSROOM_BUILDINGS").replace(": { name: string; alias: RegExp; mapRe: RegExp | null; tip: string }[]", ""),
+    grab(/const CLASSROOM_BUILDINGS[\s\S]*?\];/, "CLASSROOM_BUILDINGS").replace(": { name: string; alias: RegExp; mapRe: RegExp | null; pin: { x: number; y: number; label: string }; tip: string }[]", ""),
     grab(/^const NON_CLASSROOM_RE = .*;$/m, "NON_CLASSROOM_RE"),
     grab(/function parseClassroomQuery[\s\S]*?\n\}/, "parseClassroomQuery").replace("(question: string)", "(question)"),
-    "return { parseClassroomQuery };",
+    "return { parseClassroomQuery, CLASSROOM_BUILDINGS };",
   ].join("\n");
-  const { parseClassroomQuery } = new Function(rmCode)();
+  const { parseClassroomQuery, CLASSROOM_BUILDINGS } = new Function(rmCode)();
   const c1 = parseClassroomQuery("管D203 在哪裡？在幾樓？");
   check("「管D203」判讀為管理學院・D區・2樓", c1?.building?.name === "管理學院大樓" && c1?.zone === "D" && c1?.floorNum === "2");
+  check("「管D203」附帶有效全校地圖紅點座標（0..100）", c1?.building?.pin && c1.building.pin.x > 0 && c1.building.pin.x < 100 && c1.building.pin.y > 0 && c1.building.pin.y < 100 && !!c1.building.pin.label);
+  check("全部 14 棟教學樓皆具備有效全校地圖定位座標", CLASSROOM_BUILDINGS.every((b) => b.pin && b.pin.x > 0 && b.pin.x < 100 && b.pin.y > 0 && b.pin.y < 100 && b.pin.label));
+  check("後端具備 AI 看圖指路引擎 locateRoomOnFloorplan", /async function locateRoomOnFloorplan/.test(src));
+  check("前端具備地圖閃爍紅點與燈箱定位支援", /map-pin-ring/.test(read("docs/common.js")) && /@keyframes mapPinPulse/.test(read("docs/style.css")));
   const c2 = parseClassroomQuery("理二C305 怎麼找");
   check("「理二C305」判讀為理工二館・C區・3樓", c2?.building?.name === "理工二館" && c2?.zone === "C" && c2?.floorNum === "3");
   const c3 = parseClassroomQuery("共B102 在幾樓？");

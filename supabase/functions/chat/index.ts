@@ -480,22 +480,22 @@ const MAP_GROUPS: [RegExp, RegExp][] = [
 const FLOOR_RE = /([一二三四五六1-6])\s*[樓Ff]/;
 const FLOOR_MAP: Record<string, string> = { "1": "一", "2": "二", "3": "三", "4": "四", "5": "五", "6": "六" };
 
-// 東華課表教室代碼／教室名稱導航：即使新生沒打「平面圖」，只要問「管D203在哪」「理二305幾樓」「共B102怎麼走」也能拆解大樓與樓層並附上對應平面圖
-const CLASSROOM_BUILDINGS: { name: string; alias: RegExp; mapRe: RegExp | null; tip: string }[] = [
-  { name: "管理學院大樓", alias: /管理學院|管院|(?<![A-Za-z\u4e00-\u9fff])管(?=[A-Za-z]?\s*[B1-4]\d{2}|[A-Za-z]\d|演講|階梯|大樓)/, mapRe: /管理學院/, tip: "管理學院分為 A、B、C、D 區，進入後可依指標找對應區域的樓梯或電梯上樓。" },
-  { name: "理工一館", alias: /理工一館|理工一|理一/, mapRe: /理工一館/, tip: "理工一館位於理工學院區，共有 1～4 樓。" },
-  { name: "理工二館", alias: /理工二館|理工二|理二/, mapRe: /理工二館/, tip: "理工二館位於理工學院區，共有 1～4 樓。" },
-  { name: "理工三館", alias: /理工三館|理工三|理三/, mapRe: /理工三館/, tip: "理工三館位於理工學院區，共有 1～4 樓。" },
-  { name: "人社一館（文館）", alias: /人社一館|人社一|人一|文館|(?<![A-Za-z\u4e00-\u9fff])文(?=[A-Za-z]?\s*[B1-4]\d{2}|[A-Za-z]\d)/, mapRe: /人社一館/, tip: "人社一館又稱「文館」，教室代碼常以「文」開頭。" },
-  { name: "人社二館（共同教學大樓／共館）", alias: /人社二館|人社二|人二|共同教學|共館|(?<![A-Za-z\u4e00-\u9fff])共(?=[A-Za-z]?\s*[B1-4]\d{2}|[A-Za-z]\d|演講|階梯)/, mapRe: /人社二館/, tip: "人社二館又稱「共同教學大樓（共館）」，教室代碼常以「共」開頭。" },
-  { name: "人社三館", alias: /人社三館|人社三|人三|(?<![A-Za-z\u4e00-\u9fff])元(?=[A-Za-z]?\s*[B1-4]\d{2})/, mapRe: /人社三館/, tip: "人社三館位於人社院區，可對照下方平面圖找教室編號。" },
-  { name: "圖資大樓 A 棟（圖書館）", alias: /圖資\s*A|圖書館/, mapRe: /圖書館/, tip: "圖資大樓 A 棟為圖書館，共有 1～6 樓。" },
-  { name: "圖資大樓 B 棟（資訊中心）", alias: /圖資\s*B|資訊中心|電算中心/, mapRe: /資訊中心/, tip: "圖資大樓 B 棟為資訊中心（電腦教室與行政辦公室），共有 1～3 樓。" },
-  { name: "行政大樓", alias: /行政大樓|(?<![A-Za-z\u4e00-\u9fff])行政(?=\s*[1-6]\d{2})/, mapRe: /行政大樓/, tip: "行政大樓包含教務處（4～5 樓）、總務處、學務處等單位。" },
-  { name: "花師教育學院", alias: /花師教育學院|花師|教育學院|(?<![A-Za-z\u4e00-\u9fff])教(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, tip: "目前資料庫尚未收錄花師教育學院室內樓層圖，請先參考下方全校校園導覽平面圖找到花師教育學院位置。" },
-  { name: "原住民民族學院", alias: /原住民民族學院|原民院|民階梯|(?<![A-Za-z\u4e00-\u9fff])民(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, tip: "目前資料庫尚未收錄原民院室內樓層圖，請先參考下方全校校園導覽平面圖找到原住民民族學院位置。" },
-  { name: "環境暨海洋學院", alias: /環境暨海洋學院|環境學院|環院|(?<![A-Za-z\u4e00-\u9fff])環(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, tip: "目前資料庫尚未收錄環境學院室內樓層圖，請先參考下方全校校園導覽平面圖找到環境暨海洋學院位置。" },
-  { name: "藝術學院", alias: /藝術學院|藝院|(?<![A-Za-z\u4e00-\u9fff])藝(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, tip: "目前資料庫尚未收錄藝術學院室內樓層圖，請先參考下方全校校園導覽平面圖找到藝術學院位置。" },
+// 東華課表教室代碼／教室名稱導航：即使新生沒打「平面圖」，只要問「管D203在哪」「理二305幾樓」「共B102怎麼走」也能拆解大樓與樓層並附上對應平面圖與全校地圖精準紅點座標
+const CLASSROOM_BUILDINGS: { name: string; alias: RegExp; mapRe: RegExp | null; pin: { x: number; y: number; label: string }; tip: string }[] = [
+  { name: "管理學院大樓", alias: /管理學院|管院|(?<![A-Za-z\u4e00-\u9fff])管(?=[A-Za-z]?\s*[B1-4]\d{2}|[A-Za-z]\d|演講|階梯|大樓)/, mapRe: /管理學院/, pin: { x: 37.2, y: 52.5, label: "管理學院" }, tip: "管理學院分為 A、B、C、D 區，進入後可依指標找對應區域的樓梯或電梯上樓。" },
+  { name: "理工一館", alias: /理工一館|理工一|理一/, mapRe: /理工一館/, pin: { x: 48.0, y: 61.5, label: "理工一館" }, tip: "理工一館位於理工學院區，共有 1～4 樓。" },
+  { name: "理工二館", alias: /理工二館|理工二|理二/, mapRe: /理工二館/, pin: { x: 55.2, y: 52.5, label: "理工二館" }, tip: "理工二館位於理工學院區，共有 1～4 樓。" },
+  { name: "理工三館", alias: /理工三館|理工三|理三/, mapRe: /理工三館/, pin: { x: 53.8, y: 61.8, label: "理工三館" }, tip: "理工三館位於理工學院區，共有 1～4 樓。" },
+  { name: "人社一館（文館）", alias: /人社一館|人社一|人一|文館|(?<![A-Za-z\u4e00-\u9fff])文(?=[A-Za-z]?\s*[B1-4]\d{2}|[A-Za-z]\d)/, mapRe: /人社一館/, pin: { x: 36.8, y: 70.5, label: "人社一館" }, tip: "人社一館又稱「文館」，教室代碼常以「文」開頭。" },
+  { name: "人社二館（共同教學大樓／共館）", alias: /人社二館|人社二|人二|共同教學|共館|(?<![A-Za-z\u4e00-\u9fff])共(?=[A-Za-z]?\s*[B1-4]\d{2}|[A-Za-z]\d|演講|階梯)/, mapRe: /人社二館/, pin: { x: 36.8, y: 63.0, label: "人社二館" }, tip: "人社二館又稱「共同教學大樓（共館）」，教室代碼常以「共」開頭。" },
+  { name: "人社三館", alias: /人社三館|人社三|人三|(?<![A-Za-z\u4e00-\u9fff])元(?=[A-Za-z]?\s*[B1-4]\d{2})/, mapRe: /人社三館/, pin: { x: 36.5, y: 76.0, label: "人社三館" }, tip: "人社三館位於人社院區，可對照下方平面圖找教室編號。" },
+  { name: "圖資大樓 A 棟（圖書館）", alias: /圖資\s*A|圖書館/, mapRe: /圖書館/, pin: { x: 42.2, y: 62.0, label: "圖書館" }, tip: "圖資大樓 A 棟為圖書館，共有 1～6 樓。" },
+  { name: "圖資大樓 B 棟（資訊中心）", alias: /圖資\s*B|資訊中心|電算中心/, mapRe: /資訊中心/, pin: { x: 42.2, y: 58.5, label: "資訊中心" }, tip: "圖資大樓 B 棟為資訊中心（電腦教室與行政辦公室），共有 1～3 樓。" },
+  { name: "行政大樓", alias: /行政大樓|(?<![A-Za-z\u4e00-\u9fff])行政(?=\s*[1-6]\d{2})/, mapRe: /行政大樓/, pin: { x: 42.5, y: 78.0, label: "行政大樓" }, tip: "行政大樓包含教務處（4～5 樓）、總務處、學務處等單位。" },
+  { name: "花師教育學院", alias: /花師教育學院|花師|教育學院|(?<![A-Za-z\u4e00-\u9fff])教(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, pin: { x: 31.3, y: 60.0, label: "花師教育學院" }, tip: "目前資料庫尚未收錄花師教育學院室內樓層圖，請先參考下方全校地圖上的紅點定位找到花師教育學院位置。" },
+  { name: "原住民民族學院", alias: /原住民民族學院|原民院|民階梯|(?<![A-Za-z\u4e00-\u9fff])民(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, pin: { x: 56.8, y: 77.0, label: "原住民民族學院" }, tip: "目前資料庫尚未收錄原民院室內樓層圖，請先參考下方全校地圖上的紅點定位找到原住民民族學院位置。" },
+  { name: "環境暨海洋學院", alias: /環境暨海洋學院|環境學院|環院|(?<![A-Za-z\u4e00-\u9fff])環(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, pin: { x: 64.5, y: 81.5, label: "環境暨海洋學院" }, tip: "目前資料庫尚未收錄環境學院室內樓層圖，請先參考下方全校地圖上的紅點定位找到環境暨海洋學院位置。" },
+  { name: "藝術學院", alias: /藝術學院|藝院|(?<![A-Za-z\u4e00-\u9fff])藝(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, pin: { x: 36.0, y: 84.0, label: "藝術學院" }, tip: "目前資料庫尚未收錄藝術學院室內樓層圖，請先參考下方全校地圖上的紅點定位找到藝術學院位置。" },
 ];
 const NON_CLASSROOM_RE = /學雜費|繳費|貸款|減免|獎學金|獎助|弱勢|退費|休學|退學|轉系|轉學|抵免|選課|加退選|停修|畢業|學分|簡章|名額|成績|兵役|體檢|健檢|請假|宿舍|車證|電話|分機|信箱|密碼/;
 
@@ -542,6 +542,44 @@ function matchFloorplans(question: string, rows: { source: string; content?: str
     if (list.length) return list.slice(0, 5);
   }
   return [];
+}
+
+// 方案 A：讓 Gemini Vision 檢視官方樓層平面圖，精準指出教室在圖上的方位與鄰近地標（看不清就回空字串，絕不亂猜）
+async function locateRoomOnFloorplan(
+  buildingName: string,
+  codeLabel: string,
+  roomNum: string,
+  maps: { source: string; image_url: string }[],
+) {
+  try {
+    const parts: any[] = [];
+    for (const m of maps.slice(0, 2)) {
+      if (!isSafePublicUrl(m.image_url)) continue;
+      const r = await fetch(m.image_url, { headers: { "User-Agent": "Mozilla/5.0 (NDHU-KM-course-project)" }, signal: AbortSignal.timeout(7000) });
+      if (!r.ok) continue;
+      const buf = new Uint8Array(await r.arrayBuffer());
+      if (buf.length < 200 || buf.length > 4 * 1024 * 1024) continue;
+      const ct = (r.headers.get("content-type") ?? "").toLowerCase();
+      const mime = ct.startsWith("image/") ? ct.split(";")[0] : /\.png($|\?)/i.test(m.image_url) ? "image/png" : "image/jpeg";
+      parts.push({ inlineData: { mimeType: mime, data: toBase64(buf) } });
+    }
+    if (!parts.length) return "";
+    parts.push({
+      text: `你是國立東華大學校園導覽員。請仔細檢視附上的「${buildingName}」官方平面圖，尋找教室「${codeLabel}」（或編號「${roomNum}」）。\n` +
+        `規則：\n` +
+        `1. 只有在圖片上確實清楚看到該教室編號時，才用 2 句精簡繁體中文回答：(a) 在平面圖的哪個方位（例如左上方、右側走廊、靠中庭）；(b) 旁邊緊鄰的明顯地標（例如樓梯、電梯、廁所或相鄰教室編號）。\n` +
+        `2. 如果圖片上沒有該編號，或字跡太小無法 100% 確認，請只輸出 NOT_FOUND，絕對不要猜測或編造。`,
+    });
+    const out = await gemini(`models/${GEMINI_MODEL}:generateContent`, {
+      contents: [{ role: "user", parts }],
+      generationConfig: { temperature: 0, maxOutputTokens: 200 },
+    });
+    const txt = (out?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? "").join("") ?? "").trim();
+    if (!txt || /NOT_FOUND/i.test(txt) || txt.length < 10) return "";
+    return txt;
+  } catch {
+    return "";
+  }
 }
 
 function mergeAndRank(vecRaw: any[], kwRaw: any[], staff: boolean) {
@@ -740,7 +778,7 @@ async function chat(
 
   const logQuestion = imgPart ? `[圖片] ${question}` : question;
 
-  // 省 token 捷徑 1：教室代碼／教室名稱導航（如「管D203在哪」「理二305幾樓」「共B102怎麼走」），自動拆解大樓與樓層並附上對應樓層圖＋全校地圖
+  // 省 token 捷徑 1：教室代碼／教室名稱導航（如「管D203在哪」「理二305幾樓」「共B102怎麼走」），自動拆解大樓與樓層、全校地圖打亮紅點，並用 AI 看樓層圖指出教室方位
   const roomInfo = !imgPart ? parseClassroomQuery(question) : null;
   if (roomInfo && !/平面圖|地圖|配置圖/.test(question)) {
     const { data: imgRows } = await sb.from("kb_chunks").select("source, content, image_url")
@@ -757,17 +795,26 @@ async function chat(
     const chosen = [...bMaps.slice(0, 4), ...(campusMap ? [campusMap] : [])];
     if (chosen.length) {
       const codeLabel = `${roomInfo.zone}${roomInfo.roomNum}`.trim();
+      // 方案 A：有具體教室編號且有樓層圖時，請 Gemini Vision 直接看官方樓層圖指出精準方位與鄰近地標（看不清就回 NOT_FOUND 不亂猜）
+      let visionHint = "";
+      if (codeLabel && bMaps.length) {
+        visionHint = await locateRoomOnFloorplan(roomInfo.building.name, codeLabel, roomInfo.roomNum, bMaps.slice(0, 2));
+      }
       const lines = [
         `這間教室位於 **${roomInfo.building.name}**${roomInfo.zone ? `（**${roomInfo.zone} 區／${roomInfo.zone} 棟**）` : ""}${roomInfo.floorZh ? `的 **${roomInfo.floorZh}**` : ""}${codeLabel ? `（教室編號：**${codeLabel}**）` : ""}！`,
+        visionHint ? `\n**精準位置指引（AI 實景判讀平面圖）：**\n${visionHint}` : "",
         "",
         "**怎麼找最快：**",
-        `- **第 1 步（找大樓）**：先點下方「**國立東華大學校園導覽平面圖**」確認 **${roomInfo.building.name}** 在校區的位置。`,
-        `- **第 2 步（看樓層與教室）**：${roomInfo.floorZh ? `東華教室編號的第一碼代表樓層（${codeLabel || roomInfo.floorNum} → **${roomInfo.floorZh}**）。` : ""}${roomInfo.building.tip}`,
-        bMaps.length ? "- **第 3 步（放大對照）**：直接點開下方的教學樓平面圖，可用雙指放大查看詳細教室位置、樓梯與電梯方向。" : "",
-        "- **小提醒**：課表若看不到確切教室，也可到「全校課程查詢系統」點教室前編號查看大樓閃爍位置。",
+        `- **第 1 步（看全校地圖紅點）**：先看下方「**國立東華大學校園導覽平面圖**」上閃爍的定位紅點，確認 **${roomInfo.building.name}** 在校區的位置。`,
+        `- **第 2 步（看樓層與區域）**：${roomInfo.floorZh ? `東華教室編號的第一碼代表樓層（${codeLabel || roomInfo.floorNum} → **${roomInfo.floorZh}**）。` : ""}${roomInfo.building.tip}`,
+        bMaps.length ? "- **第 3 步（放大樓層圖對照）**：直接點開下方的教學樓平面圖，可用雙指放大查看詳細教室編號、樓梯與電梯方向。" : "",
       ].filter(Boolean).join("\n");
       const mapSources = chosen.map((x: any) => x.source);
-      const mapImages = chosen.map((x: any) => ({ source: x.source, url: x.image_url }));
+      const mapImages = chosen.map((x: any) => ({
+        source: x.source,
+        url: x.image_url,
+        ...(/校園導覽平面圖/.test(x.source) && roomInfo.building.pin ? { pin: roomInfo.building.pin } : {}),
+      }));
       const [{ data: logRow }, links] = await Promise.all([
         sb.from("chat_logs").insert({
           question: logQuestion, answer: lines, sources: mapSources, top_score: top, answered: true, status: "full", role,

@@ -124,7 +124,7 @@ window.APP_UI = (() => {
       bubble.classList.remove('searching');
     };
   }
-  function openLightbox(url, caption) {
+  function openLightbox(url, caption, pin) {
     let lb = document.getElementById('ndhu-lightbox');
     if (!lb) {
       lb = document.createElement('div');
@@ -142,11 +142,12 @@ window.APP_UI = (() => {
             <a class="lightbox-open" target="_blank" rel="noopener noreferrer">原圖 ${ICON('external', 'trail')}</a>
             <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
           </div>
-          <div class="lightbox-body"><img alt="" draggable="false"></div>
+          <div class="lightbox-body"><div class="lightbox-stage"><img alt="" draggable="false"><span class="map-pin" hidden></span></div></div>
           <div class="lightbox-hint">雙指縮放／滾輪縮放・拖曳移動・點兩下快速放大（不會縮放整個網頁）</div>
         </div>`;
       const body = lb.querySelector('.lightbox-body');
-      const img = body.querySelector('img');
+      const stage = body.querySelector('.lightbox-stage');
+      const img = stage.querySelector('img');
       const resetBtn = lb.querySelector('[data-z="reset"]');
       let scale = 1, tx = 0, ty = 0;
       const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -159,7 +160,8 @@ window.APP_UI = (() => {
           tx = clamp(tx, -maxX, maxX);
           ty = clamp(ty, -maxY, maxY);
         }
-        img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+        stage.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+        stage.style.setProperty('--pin-scale', String(clamp(1 / Math.pow(scale, 0.55), 0.45, 1)));
         body.style.cursor = scale > 1 ? 'grab' : 'zoom-in';
         if (resetBtn) resetBtn.textContent = `${Math.round(scale * 100)}%`;
       };
@@ -240,24 +242,48 @@ window.APP_UI = (() => {
     }
     lb.querySelector('.lightbox-title').textContent = caption || '圖片檢視';
     lb.querySelector('.lightbox-open').href = url;
-    const img = lb.querySelector('.lightbox-body img');
+    const img = lb.querySelector('.lightbox-stage img');
+    const lbPin = lb.querySelector('.lightbox-stage .map-pin');
     img.src = url;
     img.alt = caption || '圖片';
+    if (lbPin) {
+      if (pin && typeof pin.x === 'number' && typeof pin.y === 'number') {
+        lbPin.style.left = `${pin.x}%`;
+        lbPin.style.top = `${pin.y}%`;
+        lbPin.setAttribute('aria-label', pin.label || '目標位置');
+        lbPin.innerHTML = `<span class="map-pin-ring"></span><span class="map-pin-dot"></span><span class="map-pin-label">${esc(pin.label || '目標位置')}</span>`;
+        lbPin.hidden = false;
+      } else {
+        lbPin.hidden = true;
+        lbPin.innerHTML = '';
+      }
+    }
     if (lb._resetZoom) lb._resetZoom();
     document.documentElement.style.overflow = 'hidden';
     lb.hidden = false;
   }
+  function renderPinHtml(pin) {
+    if (!pin || typeof pin.x !== 'number' || typeof pin.y !== 'number') return '';
+    return `<span class="map-pin" style="left:${pin.x}%;top:${pin.y}%" aria-label="${esc(pin.label || '目標位置')}"><span class="map-pin-ring"></span><span class="map-pin-dot"></span><span class="map-pin-label">${esc(pin.label || '目標位置')}</span></span>`;
+  }
   function renderImages(images) {
     if (!Array.isArray(images) || !images.length) return '';
-    return `<div class="ans-images">${images.map(it =>
-      `<figure class="ans-img-card" data-url="${esc(it.url)}" data-cap="${esc(it.source || '平面圖')}">
-        <img src="${esc(it.url)}" alt="${esc(it.source || '平面圖')}" loading="lazy" decoding="async">
+    return `<div class="ans-images">${images.map(it => {
+      const hasPin = it.pin && typeof it.pin.x === 'number' && typeof it.pin.y === 'number';
+      const pinAttr = hasPin ? ` data-pin="${esc(JSON.stringify(it.pin))}"` : '';
+      return `<figure class="ans-img-card" data-url="${esc(it.url)}" data-cap="${esc(it.source || '平面圖')}"${pinAttr}>
+        <div class="ans-img-wrap"><div class="pin-stage"><img src="${esc(it.url)}" alt="${esc(it.source || '平面圖')}" loading="lazy" decoding="async">${hasPin ? renderPinHtml(it.pin) : ''}</div></div>
         <figcaption><span>${ICON('map')}${esc(it.source || '平面圖')}</span><span class="zoom-hint">${ICON('search')}點擊放大</span></figcaption>
-      </figure>`).join('')}</div>`;
+      </figure>`;
+    }).join('')}</div>`;
   }
   function bindImageCards(root) {
     root.querySelectorAll('.ans-img-card').forEach(card => {
-      card.onclick = () => openLightbox(card.dataset.url, card.dataset.cap);
+      card.onclick = () => {
+        let pin = null;
+        if (card.dataset.pin) { try { pin = JSON.parse(card.dataset.pin); } catch {} }
+        openLightbox(card.dataset.url, card.dataset.cap, pin);
+      };
     });
   }
   function bindVoice(btn, input, onSubmit) {
