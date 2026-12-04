@@ -678,6 +678,10 @@ window.APP_UI = (() => {
               <span class="sheet-info"><b>${ICON('map')}找教室與教學樓平面圖</b><span>輸入課表教室代碼（如 管D203、理二305）查大樓與樓層</span></span>
               <span class="sheet-arrow">›</span>
             </button>
+            <button type="button" class="sheet-row sheet-btn" data-act="bulletins">
+              <span class="sheet-info"><b>${ICON('bell')}最新校網公告</b><span>每日自動同步教務處、新生專區、生輔組與招生網</span></span>
+              <span class="sheet-arrow">›</span>
+            </button>
             <button type="button" class="sheet-row sheet-btn" data-act="checklist">
               <span class="sheet-info"><b>${ICON('checklist')}115 新生入學檢核表</b><span>勾選追蹤報到、繳費、宿舍與健檢進度</span></span>
               <span class="sheet-arrow">›</span>
@@ -825,6 +829,87 @@ window.APP_UI = (() => {
       document.body.appendChild(m);
     }
     m.hidden = false;
+  }
+
+  function openBulletinsModal(url, onAsk) {
+    let m = document.getElementById('ndhu-bulletins-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'ndhu-bulletins-modal';
+      m.className = 'lightbox';
+      m.innerHTML = `
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3>${ICON('bell')}最新校網公告</h3>
+            <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
+          </div>
+          <p class="sheet-sub" id="bulMeta">系統每天自動巡邏東華教務處、新生專區、生輔組與招生網，並同步更新知識庫。</p>
+          <div class="sheet-list" id="bulList"><div class="status" style="padding:14px;text-align:center">載入最新公告中…</div></div>
+          <div class="sheet-foot" id="bulBoards"></div>
+        </div>`;
+      m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
+      m.querySelector('.lightbox-close').onclick = () => { m.hidden = true; };
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) m.hidden = true; });
+      document.body.appendChild(m);
+    }
+    const meta = m.querySelector('#bulMeta');
+    const list = m.querySelector('#bulList');
+    const boards = m.querySelector('#bulBoards');
+    list.innerHTML = '<div class="status" style="padding:14px;text-align:center">載入最新公告中…</div>';
+    m.hidden = false;
+
+    const fmtDate = iso => {
+      if (!iso) return '';
+      try {
+        return new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+      } catch { return ''; }
+    };
+    const fmtFull = iso => {
+      if (!iso) return '尚未紀錄';
+      try {
+        return new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+      } catch { return iso; }
+    };
+    const actBadge = a => ({ insert: '新增入庫', replace_old: '更新新版', supplement: '補充公告', keep_old: '已同步' }[a] || '已同步');
+
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'bulletin_latest' }),
+    }).then(r => r.json()).then(d => {
+      if (!d?.ok) throw new Error(d?.error || '載入失敗');
+      meta.textContent = `系統每天自動巡邏四大公告板並同步知識庫・最後更新：${fmtFull(d.lastCheckedAt)}`;
+      const items = Array.isArray(d.items) ? d.items : [];
+      if (!items.length) {
+        list.innerHTML = '<div class="status" style="padding:14px;text-align:center">目前尚無近期巡邏紀錄，請稍後再查看。</div>';
+      } else {
+        list.innerHTML = items.map(it => `
+          <div class="sheet-row bul-row">
+            <div class="bul-top">
+              <span class="date-pill">${esc(fmtDate(it.at) || '最新')}</span>
+              <span class="bul-tag">${esc(actBadge(it.action))}</span>
+            </div>
+            <div class="bul-title">${esc(it.title)}</div>
+            <div class="bul-actions">
+              ${onAsk ? `<button type="button" class="chk-ask bul-ask" data-title="${esc(it.title)}">問 AI 重點</button>` : ''}
+              <a class="bul-link" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">查看原文 ${ICON('external', 'trail')}</a>
+            </div>
+          </div>`).join('');
+        if (onAsk) {
+          list.querySelectorAll('.bul-ask').forEach(b => b.onclick = () => {
+            m.hidden = true;
+            onAsk(`請幫我整理「${b.dataset.title}」的重點內容與時間期限`);
+          });
+        }
+      }
+      if (Array.isArray(d.boards) && d.boards.length) {
+        boards.innerHTML = d.boards.map(b =>
+          `<a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.unit)} ${ICON('external', 'trail')}</a>`
+        ).join(' ・ ');
+      }
+    }).catch(() => {
+      list.innerHTML = '<div class="status err" style="padding:14px;text-align:center">暫時無法讀取最新公告，請稍後再試或直接前往東華教務處網站。</div>';
+    });
   }
   // 開啟網頁時在背景先喚醒後端（消滅冷啟動等待；同分頁 3 分鐘內只喚醒一次）
   function warmup(url) {
@@ -1044,5 +1129,5 @@ window.APP_UI = (() => {
     window.visualViewport.addEventListener('resize', syncKb);
     window.visualViewport.addEventListener('scroll', syncKb);
   }
-  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines };
+  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines };
 })();

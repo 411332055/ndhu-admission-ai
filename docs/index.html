@@ -13,17 +13,17 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://krbrxahyebnvjnxievjb.supabase.co" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d9e'/%3E%3Cstop offset='1' stop-color='%23ffad5c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
-<script src="icons.js?v=31"></script>
+<script src="icons.js?v=32"></script>
 <div class="app">
   <header>
     <div class="brand">
       <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg></span>
       <div class="brand-text"><h1>東華大學入學行政 AI 助理</h1><p>第十組｜創新與知識管理・回答依據入學行政知識庫</p></div>
     </div>
-    <nav class="links" aria-label="功能"><a href="#" id="newChat" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-chat-plus"/></svg><span>新對話</span></a><button type="button" class="nav-btn link-btn mobile-only" id="toolsBtn" title="新生工具與更多功能"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg><span>工具</span></button><button type="button" class="nav-btn link-btn desktop-only" id="chkBtn" title="115 新生專屬入學檢核清單"><svg class="ic" aria-hidden="true"><use href="#i-checklist"/></svg><span>檢核表</span></button><button type="button" class="nav-btn link-btn desktop-only" id="calBtn" title="115 學年度重要日程"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span>日程</span></button><button type="button" class="nav-btn link-btn desktop-only" id="contactBtn" title="常用處室一鍵撥號"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>聯絡</span></button><button type="button" class="nav-btn link-btn desktop-only" id="qrBtn" title="顯示手機掃碼 QR Code"><svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg><span>QR</span></button><a href="staff.html" class="nav-btn desktop-only"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><span>行政端</span></a><button type="button" class="nav-btn link-btn" id="themeBtn" title="切換淺色／夜色" aria-label="切換淺色／夜色"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><span>夜色</span></button></nav>
+    <nav class="links" aria-label="功能"><a href="#" id="newChat" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-chat-plus"/></svg><span>新對話</span></a><button type="button" class="nav-btn link-btn mobile-only" id="toolsBtn" title="新生工具與更多功能"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg><span>工具</span></button><button type="button" class="nav-btn link-btn desktop-only" id="bulBtn" title="最新校網公告"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span>公告</span></button><button type="button" class="nav-btn link-btn desktop-only" id="chkBtn" title="115 新生專屬入學檢核清單"><svg class="ic" aria-hidden="true"><use href="#i-checklist"/></svg><span>檢核表</span></button><button type="button" class="nav-btn link-btn desktop-only" id="calBtn" title="115 學年度重要日程"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span>日程</span></button><button type="button" class="nav-btn link-btn desktop-only" id="contactBtn" title="常用處室一鍵撥號"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>聯絡</span></button><button type="button" class="nav-btn link-btn desktop-only" id="qrBtn" title="顯示手機掃碼 QR Code"><svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg><span>QR</span></button><a href="staff.html" class="nav-btn desktop-only"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><span>行政端</span></a><button type="button" class="nav-btn link-btn" id="themeBtn" title="切換淺色／夜色" aria-label="切換淺色／夜色"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><span>夜色</span></button></nav>
   </header>
 
   <main id="chat">
@@ -49,13 +49,14 @@
   <footer>AI 回答僅供參考，正式規定請以東華大學官方公告為準。</footer>
 </div>
 
-<script src="config.js?v=31"></script>
-<script src="common.js?v=31"></script>
+<script src="config.js?v=32"></script>
+<script src="common.js?v=32"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
-const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner } = window.APP_UI;
+const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner } = window.APP_UI;
 initTheme(document.getElementById('themeBtn'));
 warmup(URL_);
+document.getElementById('bulBtn').onclick = () => openBulletinsModal(URL_, text => ask(text));
 document.getElementById('qrBtn').onclick = () => openQrModal();
 document.getElementById('contactBtn').onclick = () => openContactsModal();
 document.getElementById('calBtn').onclick = () => openScheduleModal(text => ask(text));
@@ -63,6 +64,7 @@ renderDeadlineBanner(document.getElementById('deadlineBanner'), text => ask(text
 document.getElementById('chkBtn').onclick = () => openChecklistModal(text => ask(text));
 document.getElementById('toolsBtn').onclick = () => openToolsModal({
   classroom: () => openClassroomModal(text => ask(text)),
+  bulletins: () => openBulletinsModal(URL_, text => ask(text)),
   checklist: () => openChecklistModal(text => ask(text)),
   schedule: () => openScheduleModal(text => ask(text)),
   contacts: () => openContactsModal(),

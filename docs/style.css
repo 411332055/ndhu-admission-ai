@@ -1081,6 +1081,47 @@ html[data-theme="dark"] .cat-badge.staff { background: #192842; color: #9fc0ff; 
   inset: 0;
   pointer-events: none;
 }
+/* ── 最新校網公告彈窗卡片 ── */
+.bul-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.bul-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bul-tag {
+  font-size: .72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+.bul-title {
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.45;
+}
+.bul-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+.bul-link {
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--link);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.bul-link:hover { text-decoration: underline; }
 @keyframes mapPinPulse {
   0% { transform: translate(-50%, -50%) scale(0.55); opacity: 0.95; }
   75% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }

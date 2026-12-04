@@ -1979,6 +1979,25 @@ async function bulletinStep() {
   return json({ ok: true, checkedBoards: BULLETIN_BOARDS.length, processed: actions.length, pendingMore: Math.max(0, discovered.length - todo.length), actions });
 }
 
+async function bulletinLatest() {
+  const { data: cached } = await sb.from("app_cache").select("value").eq("key", "bulletin_sync").maybeSingle();
+  const v = cached?.value && typeof cached.value === "object" ? cached.value : {};
+  const logs = Array.isArray(v.logs) ? v.logs : [];
+  const items = logs.slice(0, 15).map((x: any) => ({
+    at: x.at ?? null,
+    title: String(x.title ?? ""),
+    url: String(x.url ?? ""),
+    action: String(x.action ?? "insert"),
+    chunks: Number(x.chunks ?? 0),
+  })).filter((x: any) => x.title && x.url);
+  return json({
+    ok: true,
+    lastCheckedAt: v.lastCheckedAt ?? null,
+    boards: BULLETIN_BOARDS.map((b) => ({ unit: b.unit, url: b.url })),
+    items,
+  });
+}
+
 // 每晚健康檢查：pg_cron 台灣時間每天 03:00 呼叫一次，問 3 個固定問題（不讀快取，真的走一遍檢索＋生成），
 // 檢查答案有沒有出現該有的關鍵字，結果存進 nightly_checks，後台「系統狀態」顯示最近 7 天。只用 3 次生成額度。
 const NIGHTLY = [
@@ -2069,6 +2088,7 @@ Deno.serve(async (req) => {
     if (action === "warm_step") return await warmStep();
     if (action === "staged_step") return await stagedStep();
     if (action === "watch_step") return await watchStep();
+    if (action === "bulletin_latest") return await bulletinLatest();
     if (action === "bulletin_step") {
       if (!(await allowRequest("bulletin_step", 4, 3600))) return json({ error: "巡邏太頻繁，請稍後再試" }, 429);
       return await bulletinStep();
