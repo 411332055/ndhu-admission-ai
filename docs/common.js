@@ -270,6 +270,18 @@ window.APP_UI = (() => {
       </figure>`;
     }).join('')}</div>`;
   }
+  function renderGmapCard(gmap) {
+    if (!gmap || !gmap.query || !gmap.navUrl) return '';
+    const embedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(gmap.query)}&t=&z=17&ie=UTF8&iwloc=&output=embed`;
+    return `<div class="gmap-card">
+      <div class="gmap-head"><span>${ICON('map')}Google Maps 實景地圖（${esc(gmap.label || gmap.query)}）</span></div>
+      <iframe class="gmap-frame" src="${esc(embedUrl)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="${esc(gmap.label || 'Google Maps')}"></iframe>
+      <div class="gmap-actions">
+        <a class="gmap-btn primary" href="${esc(gmap.navUrl)}" target="_blank" rel="noopener noreferrer">${ICON('arrow-right')}開啟 Google Maps 步行導航 ${ICON('external', 'trail')}</a>
+        ${gmap.gpsUrl ? `<a class="gmap-btn" href="${esc(gmap.gpsUrl)}" target="_blank" rel="noopener noreferrer">${ICON('target')}從目前位置導航 ${ICON('external', 'trail')}</a>` : ''}
+      </div>
+    </div>`;
+  }
   function bindImageCards(root) {
     root.querySelectorAll('.ans-img-card').forEach(card => {
       card.onclick = () => {
@@ -727,24 +739,26 @@ window.APP_UI = (() => {
     let m = document.getElementById('ndhu-classroom-modal');
     if (!m) {
       const buildings = [
-        ['國立東華大學全校校園導覽地圖', '找各學院大樓、宿舍、志學門相對位置', '東華校園導覽平面圖'],
-        ['管理學院大樓（管A / 管B / 管C / 管D）', '管院各樓層教室、研討室與系辦', '管理學院平面圖'],
-        ['人社一館（文館・文A / 文B / 文C）', '人文社會科學學院一館教室配置', '人社一館平面圖'],
-        ['人社二館（共同教學大樓・共A / 共B）', '共同科目、通識與大講堂教室', '人社二館平面圖'],
-        ['人社三館（人三）', '人社三館教室與演講廳', '人社三館平面圖'],
-        ['理工一館（理一・1～4 樓）', '理工一館各樓層教室與實驗室', '理工一館平面圖'],
-        ['理工二館（理二・1～4 樓）', '理工二館各樓層教室與大講堂', '理工二館平面圖'],
-        ['理工三館（理三・1～4 樓）', '理工三館各樓層教室與實驗室', '理工三館平面圖'],
-        ['圖資大樓（A棟圖書館／B棟資訊中心）', '圖書館 1～6 樓與電腦教室 1～3 樓', '圖書館平面圖'],
-        ['行政大樓（教務處／總務處／學務處）', '辦理註冊、繳費、減免與各處室位置', '行政大樓平面圖'],
+        ['國立東華大學全校校園導覽地圖', '找各學院大樓、宿舍、志學門相對位置', '東華校園導覽平面圖', '國立東華大學'],
+        ['管理學院大樓（管A / 管B / 管C / 管D）', '管院各樓層教室、研討室與系辦', '管理學院平面圖', '國立東華大學 管理學院'],
+        ['人社一館（文館・文A / 文B / 文C）', '人文社會科學學院一館教室配置', '人社一館平面圖', '國立東華大學 人社一館'],
+        ['人社二館（共同教學大樓・共A / 共B）', '共同科目、通識與大講堂教室', '人社二館平面圖', '國立東華大學 人社二館'],
+        ['人社三館（人三）', '人社三館教室與演講廳', '人社三館平面圖', '國立東華大學 人社三館'],
+        ['理工一館（理一・1～4 樓）', '理工一館各樓層教室與實驗室', '理工一館平面圖', '國立東華大學 理工一館'],
+        ['理工二館（理二・1～4 樓）', '理工二館各樓層教室與大講堂', '理工二館平面圖', '國立東華大學 理工二館'],
+        ['理工三館（理三・1～4 樓）', '理工三館各樓層教室與實驗室', '理工三館平面圖', '國立東華大學 理工三館'],
+        ['圖資大樓（A棟圖書館／B棟資訊中心）', '圖書館 1～6 樓與電腦教室 1～3 樓', '圖書館平面圖', '國立東華大學 圖書館'],
+        ['行政大樓（教務處／總務處／學務處）', '辦理註冊、繳費、減免與各處室位置', '行政大樓平面圖', '國立東華大學 行政大樓'],
       ];
+      const starts = ['迎曦莊', '沁月莊', '行雲莊', '向晴莊', '涵星莊', '仰山莊', '擷雲莊', '志學門', '東華大門', '多容館', '湖畔餐廳', '學活園區', '集賢館', '管理學院', '理工二館', '人社一館', '人社二館', '圖書館'];
+      const ends = ['理工二館', '管理學院', '理工一館', '理工三館', '人社一館', '人社二館', '人社三館', '圖書館', '資訊中心', '行政大樓', '花師教育學院', '原住民民族學院', '環境暨海洋學院', '藝術學院', '湖畔餐廳', '多容館', '志學門', '迎曦莊'];
       m = document.createElement('div');
       m.id = 'ndhu-classroom-modal';
       m.className = 'lightbox';
       m.innerHTML = `
         <div class="sheet-card">
           <div class="sheet-head">
-            <h3>${ICON('map')}找教室與教學樓平面圖</h3>
+            <h3>${ICON('map')}找教室與 Google Maps 導航</h3>
             <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
           </div>
           <p class="sheet-sub">輸入課表上的教室代碼（前字＝大樓、首碼＝樓層，如 <b>管D203</b>＝管院 D 區 2 樓）</p>
@@ -752,12 +766,20 @@ window.APP_UI = (() => {
             <div class="topic-search-wrap" style="flex:1;margin:0">${ICON('search')}<input type="text" id="roomCodeInput" class="topic-search" placeholder="輸入教室代碼，例如：管D203、理二305、共B102" aria-label="教室代碼"></div>
             <button type="submit" class="primary" style="min-height:40px;padding:0 16px;border-radius:14px">查詢</button>
           </form>
-          <p class="sheet-sub topic-group">${ICON('map')}<b>直接查看各棟平面圖</b></p>
-          <div class="sheet-list">${buildings.map(([name, desc, q]) =>
-            `<button type="button" class="sheet-row sheet-btn" data-q="${esc(q)}">
-              <span class="sheet-info"><b>${esc(name)}</b><span>${esc(desc)}</span></span>
-              <span class="sheet-arrow">›</span>
-            </button>`).join('')}</div>
+          <p class="sheet-sub topic-group">${ICON('arrow-right')}<b>校內兩點步行導航（起點 → 終點）</b></p>
+          <form id="campusRouteForm" class="route-form">
+            <select id="routeFrom" aria-label="起點">${starts.map(s => `<option value="${esc(s)}">起：${esc(s)}</option>`).join('')}</select>
+            <select id="routeTo" aria-label="終點">${ends.map(s => `<option value="${esc(s)}">終：${esc(s)}</option>`).join('')}</select>
+            <button type="submit" class="primary" style="min-height:38px;padding:0 14px;border-radius:12px;font-size:.86rem">查路線</button>
+          </form>
+          <p class="sheet-sub topic-group">${ICON('map')}<b>各棟平面圖與 GPS 一鍵導航</b></p>
+          <div class="sheet-list">${buildings.map(([name, desc, q, gq]) =>
+            `<div class="sheet-row room-item">
+              <button type="button" class="sheet-btn" data-q="${esc(q)}">
+                <span class="sheet-info"><b>${esc(name)}</b><span>${esc(desc)}</span></span>
+              </button>
+              <a class="room-nav-link" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(gq)}&travelmode=walking" target="_blank" rel="noopener noreferrer" title="用 Google Maps 從目前位置步行導航">${ICON('target')}導航</a>
+            </div>`).join('')}</div>
         </div>`;
       m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
       m.querySelector('.lightbox-close').onclick = () => { m.hidden = true; };
@@ -767,6 +789,14 @@ window.APP_UI = (() => {
         if (!code) return;
         m.hidden = true;
         if (onAsk) onAsk(`${code} 在哪裡？在幾樓？`);
+      };
+      m.querySelector('#campusRouteForm').onsubmit = e => {
+        e.preventDefault();
+        const from = m.querySelector('#routeFrom').value;
+        const to = m.querySelector('#routeTo').value;
+        if (!from || !to || from === to) return;
+        m.hidden = true;
+        if (onAsk) onAsk(`從${from}到${to}怎麼走？`);
       };
       m.querySelectorAll('.sheet-btn').forEach(b => b.onclick = () => {
         m.hidden = true;
@@ -1129,5 +1159,5 @@ window.APP_UI = (() => {
     window.visualViewport.addEventListener('resize', syncKb);
     window.visualViewport.addEventListener('scroll', syncKb);
   }
-  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines };
+  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines };
 })();

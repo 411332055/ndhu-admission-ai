@@ -416,6 +416,7 @@ console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字"
   check("單一地標「迎曦莊在哪裡？」判讀為地標定位", r2?.type === "single" && r2.target.pin.label === "迎曦莊");
   check("全部 18 個校內生活／宿舍地標皆具備有效座標", CAMPUS_LANDMARKS.length >= 18 && CAMPUS_LANDMARKS.every((p) => p.pin.x > 0 && p.pin.x < 100 && p.pin.y > 0 && p.pin.y < 100));
   check("一般宿舍行政題「迎曦莊宿舍怎麼申請床位？」不被誤判成導航", parseCampusRoute("迎曦莊宿舍怎麼申請床位？") === null);
+  check("前端具備 Google Maps 互動預覽卡片與校內路線表單", /function renderGmapCard/.test(read("docs/common.js")) && /id="campusRouteForm"/.test(read("docs/common.js")));
 }
 
 console.log("\n17. 自製圖示與主題（不用 emoji，每個圖示都存在）");

@@ -792,7 +792,7 @@ async function chat(
       }).select("id").single(),
       v.links ? Promise.resolve(v.links) : sourceLinks(v.sources ?? []),
     ]);
-    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
+    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
   }
 
   // 混合檢索平行跑：向量（語意）與關鍵字（標題＋內文＋英數代碼）同時執行，再用 RRF 融合重排
@@ -828,7 +828,7 @@ async function chat(
       }).select("id").single(),
       v.links ? Promise.resolve(v.links) : sourceLinks(v.sources ?? []),
     ]);
-    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
+    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
   }
 
   const hits = mergeAndRank(vecRes.rows, kwHits, staff);
@@ -876,6 +876,8 @@ async function chat(
             ],
           } : {}),
         }));
+        const gpsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest.gmap)}&travelmode=walking`;
+        const gmap = { label: `${origin.pin.label} → ${dest.pin.label}`, query: dest.gmap, navUrl: gmapUrl, gpsUrl };
         const [{ data: logRow }, links] = await Promise.all([
           sb.from("chat_logs").insert({
             question: logQuestion, answer: lines, sources: mapSources, top_score: top, answered: true, status: "full", role,
@@ -883,15 +885,17 @@ async function chat(
           sourceLinks(mapSources),
         ]);
         if (cacheKey) {
-          await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, top_score: top, vec: roundVec(qv) });
+          await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, gmap, top_score: top, vec: roundVec(qv) });
         }
-        return json({ answer: lines, sources: mapSources, links, images: mapImages, internal: [], top_score: top, log_id: logRow?.id ?? null });
+        return json({ answer: lines, sources: mapSources, links, images: mapImages, gmap, internal: [], top_score: top, log_id: logRow?.id ?? null });
       } else {
         const { target, gmapUrl } = routeInfo;
+        const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(target.gmap)}&travelmode=walking`;
+        const gmap = { label: target.pin.label, query: target.gmap, navUrl };
         const lines = [
           `已為你在下方「**國立東華大學校園導覽平面圖**」上標出 **${target.name}** 的閃爍定位紅點！`,
           "",
-          `- **即時手機導航**：[在 Google Maps 查看 ${target.pin.label} 位置](${gmapUrl})`,
+          `- **即時手機導航**：[開啟 Google Maps 步行導航（從目前位置 → ${target.pin.label}）](${navUrl})`,
           "- **提示**：點擊下方地圖即可全螢幕雙指放大，也可以直接問我「從迎曦莊到理工二館怎麼走」查詢校內兩點路線。",
         ].join("\n");
         const mapSources = [campusMap.source];
@@ -903,9 +907,9 @@ async function chat(
           sourceLinks(mapSources),
         ]);
         if (cacheKey) {
-          await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, top_score: top, vec: roundVec(qv) });
+          await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, gmap, top_score: top, vec: roundVec(qv) });
         }
-        return json({ answer: lines, sources: mapSources, links, images: mapImages, internal: [], top_score: top, log_id: logRow?.id ?? null });
+        return json({ answer: lines, sources: mapSources, links, images: mapImages, gmap, internal: [], top_score: top, log_id: logRow?.id ?? null });
       }
     }
   }
@@ -932,12 +936,15 @@ async function chat(
       if (codeLabel && bMaps.length) {
         visionHint = await locateRoomOnFloorplan(roomInfo.building.name, codeLabel, roomInfo.roomNum, bMaps.slice(0, 2));
       }
+      const gmapQuery = `國立東華大學 ${roomInfo.building.pin.label}`;
+      const gpsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(gmapQuery)}&travelmode=walking`;
+      const gmap = { label: roomInfo.building.pin.label, query: gmapQuery, navUrl: gpsUrl };
       const lines = [
         `這間教室位於 **${roomInfo.building.name}**${roomInfo.zone ? `（**${roomInfo.zone} 區／${roomInfo.zone} 棟**）` : ""}${roomInfo.floorZh ? `的 **${roomInfo.floorZh}**` : ""}${codeLabel ? `（教室編號：**${codeLabel}**）` : ""}！`,
         visionHint ? `\n**精準位置指引（AI 實景判讀平面圖）：**\n${visionHint}` : "",
         "",
         "**怎麼找最快：**",
-        `- **第 1 步（看全校地圖紅點）**：先看下方「**國立東華大學校園導覽平面圖**」上閃爍的定位紅點，確認 **${roomInfo.building.name}** 在校區的位置。`,
+        `- **第 1 步（Google Maps GPS 導航到大樓）**：[開啟 Google Maps 步行導航（從我目前位置 → ${roomInfo.building.pin.label}）](${gpsUrl})，也可直接看下方全校地圖閃爍紅點。`,
         `- **第 2 步（看樓層與區域）**：${roomInfo.floorZh ? `東華教室編號的第一碼代表樓層（${codeLabel || roomInfo.floorNum} → **${roomInfo.floorZh}**）。` : ""}${roomInfo.building.tip}`,
         bMaps.length ? "- **第 3 步（放大樓層圖對照）**：直接點開下方的教學樓平面圖，可用雙指放大查看詳細教室編號、樓梯與電梯方向。" : "",
       ].filter(Boolean).join("\n");
@@ -954,9 +961,9 @@ async function chat(
         sourceLinks(mapSources),
       ]);
       if (cacheKey) {
-        await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, top_score: top, vec: roundVec(qv) });
+        await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, gmap, top_score: top, vec: roundVec(qv) });
       }
-      return json({ answer: lines, sources: mapSources, links, images: mapImages, internal: [], top_score: top, log_id: logRow?.id ?? null });
+      return json({ answer: lines, sources: mapSources, links, images: mapImages, gmap, internal: [], top_score: top, log_id: logRow?.id ?? null });
     }
   }
 
