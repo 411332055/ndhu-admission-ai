@@ -418,6 +418,8 @@ console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字"
   check("一般宿舍行政題「迎曦莊宿舍怎麼申請床位？」不被誤判成導航", parseCampusRoute("迎曦莊宿舍怎麼申請床位？") === null);
   check("前端具備 Google Maps 互動預覽卡片與校內路線表單", /function renderGmapCard/.test(read("docs/common.js")) && /id="campusRouteForm"/.test(read("docs/common.js")));
   check("前後端具備 2.5D 立體樓層堆疊支援（buildFloorStack / renderFloorStack）", /function buildFloorStack/.test(src) && /function renderFloorStack/.test(read("docs/common.js")));
+  check("校網巡邏會略過教師專用成績登錄系統公告", /教師成績登錄/.test(src));
+  check("schema.sql 具備平面圖與問答紀錄效能索引", /kb_chunks_public_img_idx/.test(read("supabase/schema.sql")) && /chat_logs_role_time_idx/.test(read("supabase/schema.sql")));
 }
 
 console.log("\n17. 自製圖示與主題（不用 emoji，每個圖示都存在）");

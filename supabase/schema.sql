@@ -267,7 +267,25 @@ insert into public.kb_synonyms (term, expands) values
   ('原民院', '原住民民族學院 平面圖'),
   ('環院', '環境暨海洋學院 環境學院 平面圖'),
   ('藝院', '藝術學院 平面圖'),
-  ('圖書館', '圖書資訊處 圖資大樓 樓層平面圖')
+  ('圖書館', '圖書資訊處 圖資大樓 樓層平面圖'),
+  -- 請假、車證、修業年限、在學證明與宿舍名稱（12/7 優化補充）
+  ('請假', '學生請假規則 病假 事假 公假 生理假 心理調適假 線上請假'),
+  ('病假', '學生請假規則 病假 就醫證明 連續三日'),
+  ('事假', '學生請假規則 事假 線上請假'),
+  ('公假', '學生請假規則 公假 證明文件'),
+  ('生理假', '學生請假規則 生理假 每學期'),
+  ('心理調適假', '學生請假規則 心理調適假 諮商中心'),
+  ('機車證', '汽機車通行證 車證 總務處 事務組 停車'),
+  ('停車證', '汽機車通行證 車證 總務處 事務組'),
+  ('延畢', '修業年限 延長修業年限 學則 畢業'),
+  ('修業年限', '修業年限屆滿 延長修業年限 學則'),
+  ('在學證明', '在學證明 電子學習履歷系統 註冊情形 註冊日'),
+  ('迎曦', '迎曦莊 學生宿舍七 宿舍 校園地圖'),
+  ('沁月', '沁月莊 學生宿舍六 宿舍 校園地圖'),
+  ('涵星', '涵星莊 學生宿舍三 宿舍 校園地圖'),
+  ('向晴', '向晴莊 學生宿舍四 宿舍 校園地圖'),
+  ('仰山', '仰山莊 學生宿舍二 宿舍 校園地圖'),
+  ('擷雲', '擷雲莊 學生宿舍一 宿舍 校園地圖')
 on conflict (term) do update set expands = excluded.expands;
 
 create or replace function public.expand_query(q text)
@@ -495,3 +513,17 @@ language sql security definer set search_path = public as $$
   select count(*)::int from ins;
 $$;
 revoke execute on function watch_seed() from public, anon, authenticated;
+
+-- ===== 12/7 資料庫效能索引優化 =====
+-- 1. 平面圖／2.5D 樓層圖／教室導航專用 Partial Index（只索引公開且含圖片的列，毫秒級命中）
+create index if not exists kb_chunks_public_img_idx
+  on public.kb_chunks (source) where audience = 'public' and image_url is not null;
+-- 2. 問答紀錄依身分與時間排序（加速 Top 10 與管理後台統計）
+create index if not exists chat_logs_role_time_idx
+  on public.chat_logs (role, created_at desc);
+-- 3. 知識缺口專用 Partial Index（只索引尚未解決的缺口）
+create index if not exists chat_logs_gap_idx
+  on public.chat_logs (status, resolved) where status in ('partial', 'none') and resolved = false;
+-- 4. 快取更新時間索引（加速過期快取查詢與清理）
+create index if not exists app_cache_updated_idx
+  on public.app_cache (updated_at desc);
