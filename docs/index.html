@@ -13,10 +13,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://krbrxahyebnvjnxievjb.supabase.co" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d9e'/%3E%3Cstop offset='1' stop-color='%23ffad5c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
-<script src="icons.js?v=35"></script>
+<script src="icons.js?v=36"></script>
 <div class="app">
   <header>
     <div class="brand">
@@ -49,11 +49,11 @@
   <footer>AI 回答僅供參考，正式規定請以東華大學官方公告為準。</footer>
 </div>
 
-<script src="config.js?v=35"></script>
-<script src="common.js?v=35"></script>
+<script src="config.js?v=36"></script>
+<script src="common.js?v=36"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
-const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, haptic, toast, initScrollBottomBtn, bindInputUX } = window.APP_UI;
+const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, renderFloorStack, bindFloorStack, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, haptic, toast, initScrollBottomBtn, bindInputUX } = window.APP_UI;
 initTheme(document.getElementById('themeBtn'));
 warmup(URL_);
 initScrollBottomBtn();
@@ -152,6 +152,7 @@ function bindActions(bubble, answer, logId, turn) {
 
 function renderFinal(bubble, question, data, persist = true) {
   let html = md(data.answer);
+  if (data.stack) html += renderFloorStack(data.stack);
   if (data.gmap) html += renderGmapCard(data.gmap);
   if (data.images?.length) html += renderImages(data.images);
   html += renderQuickLinks(data.answer);
@@ -163,11 +164,12 @@ function renderFinal(bubble, question, data, persist = true) {
     html += `<div class="followups"><span class="followups-label">${ICON('bulb')}你可能還想問：</span>${fups.map(f => `<button type="button" class="followup-chip">${esc(f)}</button>`).join('')}</div>`;
   }
   bubble.innerHTML = html;
+  bindFloorStack(bubble);
   bindImageCards(bubble);
   bubble.querySelectorAll('.followup-chip').forEach(b => b.onclick = () => ask(b.textContent));
   let turn = data._turn;
   if (persist) {
-    turn = { q: question, answer: data.answer, sources: data.sources || [], links: data.links || {}, images: data.images || [], gmap: data.gmap || null, log_id: data.log_id || null };
+    turn = { q: question, answer: data.answer, sources: data.sources || [], links: data.links || {}, images: data.images || [], gmap: data.gmap || null, stack: data.stack || null, log_id: data.log_id || null };
     savedTurns.push(turn);
     saveTurns();
   }

@@ -282,6 +282,71 @@ window.APP_UI = (() => {
       </div>
     </div>`;
   }
+  function renderFloorStack(stack) {
+    if (!stack || !Array.isArray(stack.floors) || stack.floors.length < 2) return '';
+    const act = Math.max(0, Math.min(stack.floors.length - 1, Number(stack.activeIdx || 0)));
+    const stageH = Math.min(340, 195 + stack.floors.length * 28);
+    return `<div class="fstack-card" data-act="${act}">
+      <div class="fstack-head">
+        <span>${ICON('map')}${esc(stack.building)}・2.5D 立體樓層</span>
+        <button type="button" class="fstack-mode" title="切換 2.5D 立體／2D 平面視角">2D 展開</button>
+      </div>
+      <div class="fstack-tabs" role="tablist">${stack.floors.map((f, i) =>
+        `<button type="button" class="fstack-tab${i === act ? ' on' : ''}" data-i="${i}">${esc(f.floor)}</button>`).join('')}
+      </div>
+      <div class="fstack-stage" style="height:${stageH}px">
+        <div class="fstack-tower" style="--cnt:${stack.floors.length}">
+          ${stack.floors.map((f, i) => `
+            <button type="button" class="fstack-plate${i === act ? ' is-active' : ''}${i > act ? ' is-above' : ''}" data-i="${i}" data-url="${esc(f.url)}" data-cap="${esc(f.source)}" style="--i:${i}" title="${esc(f.source)}">
+              <img src="${esc(f.url)}" alt="${esc(f.source)}" loading="lazy" decoding="async">
+              <span class="fstack-badge">${esc(f.floor)}</span>
+            </button>`).join('')}
+        </div>
+      </div>
+      <div class="fstack-foot">
+        <span class="fstack-cur">${esc(stack.floors[act].source)}</span>
+        <button type="button" class="fstack-zoom">${ICON('search')}放大看門牌</button>
+      </div>
+    </div>`;
+  }
+  function bindFloorStack(root) {
+    root.querySelectorAll('.fstack-card').forEach(card => {
+      const tabs = [...card.querySelectorAll('.fstack-tab')];
+      const plates = [...card.querySelectorAll('.fstack-plate')];
+      const curEl = card.querySelector('.fstack-cur');
+      const zoomBtn = card.querySelector('.fstack-zoom');
+      const modeBtn = card.querySelector('.fstack-mode');
+      let act = Number(card.dataset.act || 0);
+      const select = (idx) => {
+        act = idx;
+        card.dataset.act = String(idx);
+        tabs.forEach((t, i) => t.classList.toggle('on', i === idx));
+        plates.forEach((p, i) => {
+          p.classList.toggle('is-active', i === idx);
+          p.classList.toggle('is-above', i > idx);
+        });
+        if (curEl && plates[idx]) curEl.textContent = plates[idx].dataset.cap || '';
+      };
+      tabs.forEach((t, i) => t.onclick = () => { haptic(8); select(i); });
+      plates.forEach((p, i) => p.onclick = () => {
+        haptic(8);
+        if (i === act || card.classList.contains('is-flat')) {
+          openLightbox(p.dataset.url, p.dataset.cap, []);
+        } else {
+          select(i);
+        }
+      });
+      if (zoomBtn) zoomBtn.onclick = () => {
+        const p = plates[act];
+        if (p) openLightbox(p.dataset.url, p.dataset.cap, []);
+      };
+      if (modeBtn) modeBtn.onclick = () => {
+        haptic(8);
+        const flat = card.classList.toggle('is-flat');
+        modeBtn.textContent = flat ? '2.5D 立體' : '2D 展開';
+      };
+    });
+  }
   function bindImageCards(root) {
     root.querySelectorAll('.ans-img-card').forEach(card => {
       card.onclick = () => {
@@ -1302,5 +1367,5 @@ window.APP_UI = (() => {
     window.visualViewport.addEventListener('resize', syncKb);
     window.visualViewport.addEventListener('scroll', syncKb);
   }
-  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines, haptic, toast, initScrollBottomBtn, bindInputUX };
+  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, renderFloorStack, bindFloorStack, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines, haptic, toast, initScrollBottomBtn, bindInputUX };
 })();

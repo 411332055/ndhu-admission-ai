@@ -603,6 +603,43 @@ function matchFloorplans(question: string, rows: { source: string; content?: str
   return [];
 }
 
+// 2.5D 立體樓層堆疊資料組裝：將同棟大樓多張樓層平面圖由低到高排序，供前端 CSS 3D 立體堆疊切換
+function buildFloorStack(
+  buildingName: string,
+  maps: { source: string; image_url: string }[],
+  activeFloorNum = "",
+) {
+  const zhNum: Record<string, number> = { "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6 };
+  const items = maps.map((m, idx) => {
+    const s = String(m.source ?? "");
+    const flM = s.match(/([一二三四五六1-6])樓/);
+    const subM = s.match(/[（(]([一二三四五六1-6])[）)]/);
+    let order = 10 + idx;
+    let floor = `圖${idx + 1}`;
+    if (/B1|地下/i.test(s)) { order = 0; floor = "B1"; }
+    else if (flM) {
+      order = zhNum[flM[1]] ?? Number(flM[1]);
+      floor = `${order}F`;
+    } else if (subM) {
+      order = zhNum[subM[1]] ?? Number(subM[1]);
+      floor = `區${order}`;
+    }
+    return { order, floor, source: s, url: m.image_url };
+  }).sort((a, b) => a.order - b.order).slice(0, 6);
+  if (items.length < 2) return null;
+  let activeIdx = 0;
+  if (activeFloorNum) {
+    const target = activeFloorNum === "B1" ? "B1" : `${activeFloorNum}F`;
+    const found = items.findIndex((x) => x.floor === target);
+    if (found >= 0) activeIdx = found;
+  }
+  return {
+    building: buildingName,
+    activeIdx,
+    floors: items.map(({ floor, source, url }) => ({ floor, source, url })),
+  };
+}
+
 // 方案 A：讓 Gemini Vision 檢視官方樓層平面圖，精準指出教室在圖上的方位與鄰近地標（看不清就回空字串，絕不亂猜）
 async function locateRoomOnFloorplan(
   buildingName: string,
@@ -792,7 +829,7 @@ async function chat(
       }).select("id").single(),
       v.links ? Promise.resolve(v.links) : sourceLinks(v.sources ?? []),
     ]);
-    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
+    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, stack: v.stack ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
   }
 
   // 混合檢索平行跑：向量（語意）與關鍵字（標題＋內文＋英數代碼）同時執行，再用 RRF 融合重排
@@ -828,7 +865,7 @@ async function chat(
       }).select("id").single(),
       v.links ? Promise.resolve(v.links) : sourceLinks(v.sources ?? []),
     ]);
-    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
+    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, stack: v.stack ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
   }
 
   const hits = mergeAndRank(vecRes.rows, kwHits, staff);
@@ -921,12 +958,14 @@ async function chat(
       .eq("audience", "public").not("image_url", "is", null).limit(80);
     const seen = new Set<string>();
     const uniq = (imgRows ?? []).filter((r: any) => r?.image_url && !seen.has(r.image_url) && seen.add(r.image_url));
-    let bMaps = roomInfo.building.mapRe ? uniq.filter((r: any) => roomInfo.building.mapRe!.test(r.source)) : [];
+    const allBMaps = roomInfo.building.mapRe ? uniq.filter((r: any) => roomInfo.building.mapRe!.test(r.source)) : [];
+    let bMaps = allBMaps;
     if (roomInfo.floorNum && roomInfo.floorNum !== "B1" && bMaps.length > 1) {
       const flZh = FLOOR_MAP[roomInfo.floorNum];
       const exact = bMaps.filter((r: any) => r.source.includes(`${flZh}樓`));
       if (exact.length) bMaps = exact;
     }
+    const stack = allBMaps.length >= 2 ? buildFloorStack(roomInfo.building.pin.label, allBMaps, roomInfo.floorNum) : null;
     const campusMap = uniq.find((r: any) => /校園導覽平面圖/.test(r.source));
     const chosen = [...bMaps.slice(0, 4), ...(campusMap ? [campusMap] : [])];
     if (chosen.length) {
@@ -946,7 +985,7 @@ async function chat(
         "**怎麼找最快：**",
         `- **第 1 步（Google Maps GPS 導航到大樓）**：[開啟 Google Maps 步行導航（從我目前位置 → ${roomInfo.building.pin.label}）](${gpsUrl})，也可直接看下方全校地圖閃爍紅點。`,
         `- **第 2 步（看樓層與區域）**：${roomInfo.floorZh ? `東華教室編號的第一碼代表樓層（${codeLabel || roomInfo.floorNum} → **${roomInfo.floorZh}**）。` : ""}${roomInfo.building.tip}`,
-        bMaps.length ? "- **第 3 步（放大樓層圖對照）**：直接點開下方的教學樓平面圖，可用雙指放大查看詳細教室編號、樓梯與電梯方向。" : "",
+        bMaps.length ? "- **第 3 步（2.5D 立體樓層與放大對照）**：可在下方 2.5D 立體樓層切換不同樓層，或點開 2D 平面圖雙指放大看詳細門牌。" : "",
       ].filter(Boolean).join("\n");
       const mapSources = chosen.map((x: any) => x.source);
       const mapImages = chosen.map((x: any) => ({
@@ -961,9 +1000,9 @@ async function chat(
         sourceLinks(mapSources),
       ]);
       if (cacheKey) {
-        await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, gmap, top_score: top, vec: roundVec(qv) });
+        await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, gmap, stack, top_score: top, vec: roundVec(qv) });
       }
-      return json({ answer: lines, sources: mapSources, links, images: mapImages, gmap, internal: [], top_score: top, log_id: logRow?.id ?? null });
+      return json({ answer: lines, sources: mapSources, links, images: mapImages, gmap, stack, internal: [], top_score: top, log_id: logRow?.id ?? null });
     }
   }
 
@@ -972,6 +1011,7 @@ async function chat(
     && !/怎麼申請|費用|多少錢|期限|時間|資格|學分|退學|減免|貸款|報到/.test(question);
   if (asksMapOnly) {
     let mapPick = hits?.length ? pickSources(hits, "full", []) : { sources: [] as string[], usedHits: [] as any[], images: [] as { source: string; url: string }[] };
+    let stack: any = null;
     if (!mapPick.images.length || /管理學院|管院|理工|理一|理二|理三|人社|文館|共館|圖書館|圖資|資訊中心|行政大樓|總務處|校園/.test(question)) {
       const { data: imgRows } = await sb.from("kb_chunks").select("source, content, image_url")
         .eq("audience", "public").not("image_url", "is", null).limit(80);
@@ -982,11 +1022,17 @@ async function chat(
           usedHits: matched,
           images: matched.map((x) => ({ source: x.source, url: x.image_url })),
         };
+        if (matched.length >= 2 && !/校園導覽/.test(matched[0].source)) {
+          const bMatch = CLASSROOM_BUILDINGS.find((b) => b.mapRe?.test(matched[0].source));
+          const fm = question.match(FLOOR_RE);
+          const flNum = fm ? (Object.entries(FLOOR_MAP).find(([, zh]) => zh === (FLOOR_MAP[fm[1]] ?? fm[1]))?.[0] ?? "") : "";
+          stack = buildFloorStack(bMatch?.pin.label ?? matched[0].source.replace(/平面圖.*/, ""), matched, flNum);
+        }
       }
     }
     if (mapPick.images.length) {
       const names = mapPick.images.map((x) => `「${x.source}」`).join("、");
-      const answer = `已為你找到 ${names}！請直接點選下方平面圖放大檢視教室與空間位置。`;
+      const answer = `已為你找到 ${names}！${stack ? "可在下方切換 2.5D 立體樓層，或" : "請"}直接點選平面圖放大檢視教室與空間位置。`;
       const [{ data: logRow }, links] = await Promise.all([
         sb.from("chat_logs").insert({
           question: logQuestion, answer, sources: mapPick.sources, top_score: top, answered: true, status: "full", role,
@@ -994,9 +1040,9 @@ async function chat(
         sourceLinks(mapPick.sources),
       ]);
       if (cacheKey) {
-        await saveQaCache(cacheKey, { q: question, answer, sources: mapPick.sources, links, images: mapPick.images, top_score: top, vec: roundVec(qv) });
+        await saveQaCache(cacheKey, { q: question, answer, sources: mapPick.sources, links, images: mapPick.images, stack, top_score: top, vec: roundVec(qv) });
       }
-      return json({ answer, sources: mapPick.sources, links, images: mapPick.images, internal: [], top_score: top, log_id: logRow?.id ?? null });
+      return json({ answer, sources: mapPick.sources, links, images: mapPick.images, stack, internal: [], top_score: top, log_id: logRow?.id ?? null });
     }
   }
 
