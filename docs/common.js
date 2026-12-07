@@ -769,6 +769,7 @@ window.APP_UI = (() => {
           <p class="sheet-sub topic-group">${ICON('arrow-right')}<b>校內兩點步行導航（起點 → 終點）</b></p>
           <form id="campusRouteForm" class="route-form">
             <select id="routeFrom" aria-label="起點">${starts.map(s => `<option value="${esc(s)}">起：${esc(s)}</option>`).join('')}</select>
+            <button type="button" id="routeSwap" class="route-swap-btn" title="起點與終點互換" aria-label="起點與終點互換">${ICON('refresh')}</button>
             <select id="routeTo" aria-label="終點">${ends.map(s => `<option value="${esc(s)}">終：${esc(s)}</option>`).join('')}</select>
             <button type="submit" class="primary" style="min-height:38px;padding:0 14px;border-radius:12px;font-size:.86rem">查路線</button>
           </form>
@@ -790,12 +791,22 @@ window.APP_UI = (() => {
         m.hidden = true;
         if (onAsk) onAsk(`${code} 在哪裡？在幾樓？`);
       };
+      m.querySelector('#routeSwap').onclick = () => {
+        const fEl = m.querySelector('#routeFrom'), tEl = m.querySelector('#routeTo');
+        const fv = fEl.value, tv = tEl.value;
+        if (![...fEl.options].some(o => o.value === tv)) fEl.add(new Option(`起：${tv}`, tv));
+        if (![...tEl.options].some(o => o.value === fv)) tEl.add(new Option(`終：${fv}`, fv));
+        fEl.value = tv; tEl.value = fv;
+        haptic(8);
+      };
       m.querySelector('#campusRouteForm').onsubmit = e => {
         e.preventDefault();
         const from = m.querySelector('#routeFrom').value;
         const to = m.querySelector('#routeTo').value;
-        if (!from || !to || from === to) return;
+        if (!from || !to) return;
+        if (from === to) { toast('起點和終點相同，請選兩個不同地點'); return; }
         m.hidden = true;
+        haptic();
         if (onAsk) onAsk(`從${from}到${to}怎麼走？`);
       };
       m.querySelectorAll('.sheet-btn').forEach(b => b.onclick = () => {
@@ -1147,6 +1158,138 @@ window.APP_UI = (() => {
     if (!doneData) throw new Error('連線中斷，請再試一次');
     return doneData;
   }
+  function haptic(ms = 10) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+  }
+  let toastTimer = 0;
+  function toast(msg) {
+    if (!msg) return;
+    let el = document.getElementById('ndhu-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ndhu-toast';
+      el.className = 'app-toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+  }
+  function initScrollBottomBtn() {
+    if (document.getElementById('ndhu-scroll-bottom')) return;
+    const btn = document.createElement('button');
+    btn.id = 'ndhu-scroll-bottom';
+    btn.type = 'button';
+    btn.className = 'scroll-bottom-btn';
+    btn.title = '回到底部最新回答';
+    btn.setAttribute('aria-label', '回到底部');
+    btn.innerHTML = ICON('arrow-right');
+    btn.onclick = () => {
+      haptic(8);
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+    };
+    document.body.appendChild(btn);
+    let raf = 0;
+    const sync = () => {
+      raf = 0;
+      const dist = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
+      btn.classList.toggle('show', dist > 260);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(sync); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+  }
+  function bindInputUX(inputEl, onAttachFile, getLastQ) {
+    if (!inputEl) return;
+    inputEl.addEventListener('keydown', e => {
+      if (e.key === 'ArrowUp' && !inputEl.value && getLastQ) {
+        const last = getLastQ();
+        if (last) {
+          e.preventDefault();
+          inputEl.value = last;
+          inputEl.dispatchEvent(new Event('input'));
+          inputEl.setSelectionRange(last.length, last.length);
+        }
+      }
+    });
+    if (!onAttachFile) return;
+    let overlay = document.getElementById('ndhu-drop-zone');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'ndhu-drop-zone';
+      overlay.className = 'drop-zone';
+      overlay.hidden = true;
+      overlay.innerHTML = `<div class="drop-zone-box">${ICON('image')}<b>放開即可附加圖片提問</b><span>支援 JPG、PNG、WebP 截圖或繳費單</span></div>`;
+      document.body.appendChild(overlay);
+    }
+    let depth = 0;
+    const hasFile = e => [...(e.dataTransfer?.types || [])].includes('Files');
+    window.addEventListener('dragenter', e => {
+      if (!hasFile(e)) return;
+      e.preventDefault();
+      depth++;
+      overlay.hidden = false;
+    });
+    window.addEventListener('dragover', e => { if (hasFile(e)) e.preventDefault(); });
+    window.addEventListener('dragleave', e => {
+      if (!hasFile(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) overlay.hidden = true;
+    });
+    window.addEventListener('drop', e => {
+      if (!hasFile(e)) return;
+      e.preventDefault();
+      depth = 0;
+      overlay.hidden = true;
+      const f = [...(e.dataTransfer?.files || [])].find(x => x.type.startsWith('image/'));
+      if (f) { onAttachFile(f); toast('已附加圖片，可直接送出提問'); haptic(); }
+      else toast('請拖曳圖片檔案（JPG / PNG / WebP）');
+    });
+  }
+  // 全站手機底部抽屜「往下滑動關閉」手勢（單一事件委派，自動套用所有 .sheet-card）
+  (() => {
+    let card = null, modal = null, startY = 0, dy = 0, active = false;
+    document.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) return;
+      const c = e.target.closest?.('.lightbox .sheet-card');
+      if (!c) return;
+      const m = c.closest('.lightbox');
+      if (!m || m.hidden) return;
+      const onHead = !!e.target.closest('.sheet-head');
+      if (!onHead && c.scrollTop > 2) return;
+      card = c; modal = m; startY = e.touches[0].clientY; dy = 0; active = true;
+      card.style.transition = 'none';
+    }, { passive: true });
+    document.addEventListener('touchmove', e => {
+      if (!active || !card) return;
+      dy = e.touches[0].clientY - startY;
+      if (dy > 0) {
+        if (dy > 8 && e.cancelable) e.preventDefault();
+        card.style.transform = `translateY(${dy}px)`;
+      } else {
+        card.style.transform = '';
+      }
+    }, { passive: false });
+    const end = () => {
+      if (!active || !card) return;
+      const c = card, m = modal, moved = dy;
+      active = false; card = null; modal = null; dy = 0;
+      c.style.transition = 'transform .22s cubic-bezier(.22,1,.36,1)';
+      if (moved > 85) {
+        haptic(8);
+        c.style.transform = 'translateY(105%)';
+        setTimeout(() => { m.hidden = true; c.style.transform = ''; c.style.transition = ''; }, 210);
+      } else {
+        c.style.transform = '';
+        setTimeout(() => { c.style.transition = ''; }, 220);
+      }
+    };
+    document.addEventListener('touchend', end, { passive: true });
+    document.addEventListener('touchcancel', end, { passive: true });
+  })();
   // 離開頁面時自動停止語音朗讀
   window.addEventListener('pagehide', () => { try { window.speechSynthesis?.cancel(); } catch {} });
   // 手機鍵盤彈出時（特別是 iOS Safari / Android Chrome），即時更新 --kb-h 避免輸入框被鍵盤蓋住
@@ -1159,5 +1302,5 @@ window.APP_UI = (() => {
     window.visualViewport.addEventListener('resize', syncKb);
     window.visualViewport.addEventListener('scroll', syncKb);
   }
-  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines };
+  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines, haptic, toast, initScrollBottomBtn, bindInputUX };
 })();

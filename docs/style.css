@@ -1231,6 +1231,100 @@ html[data-theme="dark"] .cat-badge.staff { background: #192842; color: #9fc0ff; 
   white-space: nowrap;
 }
 .room-nav-link:hover { filter: brightness(0.96); }
+/* ── 操作手感細節（v35）：觸控去藍框、Toast、回到底部鈕、拖曳附圖遮罩、起終點互換 ── */
+button, a { -webkit-tap-highlight-color: transparent; }
+.nav-btn:active, .gmap-btn:active, .room-nav-link:active, .route-swap-btn:active, .scroll-bottom-btn:active {
+  transform: scale(0.95);
+}
+.route-swap-btn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--green-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform .16s ease, border-color .16s ease, background .16s ease;
+}
+.route-swap-btn:hover { border-color: var(--green); background: var(--green-tint); }
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom) + var(--kb-h, 0px));
+  transform: translate(-50%, 14px);
+  z-index: 1200;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(24, 24, 30, 0.9);
+  color: #ffffff;
+  font-size: .84rem;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease, transform .22s cubic-bezier(.22, 1, .36, 1);
+  white-space: nowrap;
+}
+.app-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.scroll-bottom-btn {
+  position: fixed;
+  right: max(16px, calc((100vw - 840px) / 2 + 12px));
+  bottom: calc(92px + env(safe-area-inset-bottom) + var(--kb-h, 0px));
+  z-index: 9;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--green-dark);
+  box-shadow: 0 6px 20px rgba(var(--ink-rgb), 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.9);
+  transition: opacity .18s ease, transform .2s cubic-bezier(.22, 1, .36, 1), border-color .16s ease;
+}
+.scroll-bottom-btn .ic { transform: rotate(90deg); }
+.scroll-bottom-btn.show { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+.scroll-bottom-btn:hover { border-color: var(--green); }
+.drop-zone {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(var(--ink-rgb), 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.drop-zone[hidden] { display: none; }
+.drop-zone-box {
+  background: var(--card);
+  color: var(--text);
+  border: 2px dashed var(--green);
+  border-radius: 22px;
+  padding: 28px 34px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.3);
+}
+.drop-zone-box .ic { width: 34px; height: 34px; color: var(--green); }
+.drop-zone-box b { font-size: 1.02rem; }
+.drop-zone-box span { font-size: .82rem; color: var(--muted); }
 @keyframes mapPinPulse {
   0% { transform: translate(-50%, -50%) scale(0.55); opacity: 0.95; }
   75% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }

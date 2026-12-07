@@ -13,10 +13,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://krbrxahyebnvjnxievjb.supabase.co" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d9e'/%3E%3Cstop offset='1' stop-color='%23ffad5c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="style.css?v=35">
 </head>
 <body>
-<script src="icons.js?v=34"></script>
+<script src="icons.js?v=35"></script>
 <div class="app">
   <header>
     <div class="brand">
@@ -49,13 +49,14 @@
   <footer>AI 回答僅供參考，正式規定請以東華大學官方公告為準。</footer>
 </div>
 
-<script src="config.js?v=34"></script>
-<script src="common.js?v=34"></script>
+<script src="config.js?v=35"></script>
+<script src="common.js?v=35"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
-const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner } = window.APP_UI;
+const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, haptic, toast, initScrollBottomBtn, bindInputUX } = window.APP_UI;
 initTheme(document.getElementById('themeBtn'));
 warmup(URL_);
+initScrollBottomBtn();
 document.getElementById('roomBtn').onclick = () => openClassroomModal(text => ask(text));
 document.getElementById('bulBtn').onclick = () => openBulletinsModal(URL_, text => ask(text));
 renderDeadlineBanner(document.getElementById('deadlineBanner'), text => ask(text));
@@ -135,6 +136,8 @@ function bindActions(bubble, answer, logId, turn) {
   cp.onclick = async () => {
     try {
       await navigator.clipboard.writeText(answer);
+      haptic(8);
+      toast('已複製回答內容');
       cp.innerHTML = ICON('check') + '已複製';
       setTimeout(() => cp.innerHTML = ICON('copy') + '複製', 1500);
     } catch {}
@@ -287,6 +290,8 @@ document.getElementById('newChat').addEventListener('click', e => {
   chat.innerHTML = WELCOME_HTML;
   renderDeadlineBanner(document.getElementById('deadlineBanner'), text => ask(text));
   bindChips();
+  haptic(8);
+  toast('已開啟新對話');
   q.focus();
 });
 
@@ -300,6 +305,7 @@ form.addEventListener('submit', e => {
   q.style.height = '';
   q.blur();
   syncSendBtn();
+  haptic(8);
   ask(v);
 });
 q.addEventListener('keydown', e => {
@@ -308,6 +314,7 @@ q.addEventListener('keydown', e => {
 q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = q.scrollHeight + 'px'; syncSendBtn(); });
 syncSendBtn();
 bindVoice(document.getElementById('voiceBtn'), q, text => { q.value = ''; q.style.height = ''; ask(text); });
+bindInputUX(q, attachImage, () => [...savedTurns].reverse()[0]?.q || '');
 bindChips();
 try {
   const prev = JSON.parse(sessionStorage.getItem(STORE_KEY) || '[]');
