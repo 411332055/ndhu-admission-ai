@@ -421,6 +421,10 @@ console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字"
   check("校網巡邏會略過教師專用成績登錄系統公告", /教師成績登錄/.test(src));
   check("schema.sql 具備平面圖與問答紀錄效能索引", /kb_chunks_public_img_idx/.test(read("supabase/schema.sql")) && /chat_logs_role_time_idx/.test(read("supabase/schema.sql")));
   check("後端具備理工二館真實走廊 Dijkstra 最短路徑演算法", /function computeSE2ShortestPath/.test(src));
+  check("後端具備 7 棟核心教學樓真實走廊多入口 Dijkstra（BUILDING_CORRIDORS）", /const BUILDING_CORRIDORS/.test(src) && /function solveBuildingDijkstra/.test(src));
+  check("後端具備雙模型分流（VISION_MODEL）與低信心自動換句話說重搜", /const VISION_MODEL/.test(src) && /query rewrite retry skipped/.test(src));
+  check("資料庫具備每晚自動維護函式 db_optimize 與 hnsw.ef_search 調優", /function public\.db_optimize/.test(read("supabase/schema.sql")) && /hnsw\.ef_search/.test(read("supabase/schema.sql")));
+  check("前端具備 3 步驟導航卡、出入口切換與三段字體大小切換", /function renderNavGuide/.test(read("docs/common.js")) && /nav-gate-btn/.test(read("docs/common.js")) && /function initFontSize/.test(read("docs/common.js")));
   check("前端具備平面圖動態發光 SVG 路徑繪製（renderRouteOverlay）", /function renderRouteOverlay/.test(read("docs/common.js")) && /@keyframes routeFlow/.test(read("docs/style.css")));
 }
 

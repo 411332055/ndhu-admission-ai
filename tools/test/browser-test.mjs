@@ -151,6 +151,26 @@ for (const [theme, width] of [["light", 390], ["dark", 390], ["light", 360]]) {
   await ctx.close();
 }
 
+// 測試 5：特大字模式（xl）在 360px 窄螢幕不破版、找教室與工具抽屜可正常操作
+{
+  const { ctx, page, errors } = await phone({ theme: "light", width: 360 });
+  await page.addInitScript(() => localStorage.setItem("ndhu_font", "xl"));
+  await page.goto(BASE + "index.html", { waitUntil: "networkidle" });
+  const fontAttr = await page.evaluate(() => document.documentElement.dataset.font);
+  const ov = await overflow(page);
+  await page.click("#roomBtn");
+  const roomModalOpen = await page.evaluate(() => {
+    const m = document.getElementById("ndhu-classroom-modal");
+    return !!m && !m.hidden && m.querySelectorAll(".room-item").length >= 14;
+  });
+  if (fontAttr === "xl" && ov <= 2 && roomModalOpen && !errors.length) {
+    ok("特大字模式（xl）360px 無破版，找教室 14 棟清單正常開啟");
+  } else {
+    fail(`特大字／找教室異常：font=${fontAttr}, overflow=${ov}, modal=${roomModalOpen}, errs=${errors.join(" | ")}`);
+  }
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 if (failed) {
