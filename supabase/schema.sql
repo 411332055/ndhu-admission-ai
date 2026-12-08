@@ -108,7 +108,7 @@ create table if not exists public.app_cache (
 );
 alter table public.app_cache enable row level security;
 
--- 向量相似度搜尋（include_staff=false 時只搜公開資料）
+-- 向量相似度搜尋（include_staff=false 時只搜公開資料；調高 hnsw.ef_search=64 提升召回正確率）
 drop function if exists public.match_chunks(extensions.vector, int, float, boolean);
 create or replace function public.match_chunks(
   query_embedding extensions.vector(768),
@@ -117,15 +117,19 @@ create or replace function public.match_chunks(
   include_staff boolean default false
 )
 returns table (id bigint, source text, content text, similarity float, audience text, image_url text)
-language sql stable
+language plpgsql stable
 set search_path = public, extensions
 as $$
-  select c.id, c.source, c.content, 1 - (c.embedding <=> query_embedding) as similarity, c.audience, c.image_url
+begin
+  perform set_config('hnsw.ef_search', '64', true);
+  return query
+  select c.id, c.source, c.content, (1 - (c.embedding <=> query_embedding))::float as similarity, c.audience, c.image_url
   from public.kb_chunks c
   where (include_staff or c.audience = 'public')
     and 1 - (c.embedding <=> query_embedding) >= min_similarity
   order by c.embedding <=> query_embedding
   limit match_count;
+end;
 $$;
 revoke execute on function public.match_chunks(extensions.vector, int, float, boolean) from public, anon, authenticated;
 grant execute on function public.match_chunks(extensions.vector, int, float, boolean) to service_role;
@@ -532,3 +536,39 @@ create index if not exists chat_logs_gap_idx
 -- 4. 快取更新時間索引（加速過期快取查詢與清理）
 create index if not exists app_cache_updated_idx
   on public.app_cache (updated_at desc);
+
+-- ===== 12/8 資料庫自動優化與維護函式（每日每晚排程自動呼叫，0 消耗 Gemini 額度） =====
+create or replace function public.db_optimize()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_cache int := 0;
+  v_rl int := 0;
+  v_err int := 0;
+  v_empty int := 0;
+  v_watch int := 0;
+begin
+  delete from public.app_cache where key like 'qa:public:%' and updated_at < now() - interval '14 days';
+  get diagnostics v_cache = row_count;
+  delete from public.rate_limits where window_start < now() - interval '1 day';
+  get diagnostics v_rl = row_count;
+  delete from public.error_logs where created_at < now() - interval '90 days';
+  get diagnostics v_err = row_count;
+  delete from public.kb_chunks where length(trim(content)) < 20;
+  get diagnostics v_empty = row_count;
+  select public.watch_seed() into v_watch;
+  return jsonb_build_object(
+    'expired_cache', v_cache,
+    'old_rate_limits', v_rl,
+    'old_errors', v_err,
+    'empty_chunks', v_empty,
+    'watch_seeded', v_watch,
+    'optimized_at', now()
+  );
+end;
+$$;
+revoke execute on function public.db_optimize() from public, anon, authenticated;
+grant execute on function public.db_optimize() to service_role;

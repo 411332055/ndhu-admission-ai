@@ -41,7 +41,7 @@ const EMBED_MODEL = Deno.env.get("EMBED_MODEL") ?? "gemini-embedding-001";
 const DIM = 768;
 const TOP_K = 5;
 const CANDIDATE_K = 10;
-const MIN_SIM = Number(Deno.env.get("MIN_SIMILARITY") ?? "0.62");
+const MIN_SIM = Number(Deno.env.get("MIN_SIMILARITY") ?? "0.56");
 const CHUNK_SIZE = 700;   // 每段字數（免費版向量額度每分鐘 100 次，段落大一點比較不會超過）
 const OVERLAP = 100;
 const API = "https://generativelanguage.googleapis.com/v1beta";
@@ -1513,9 +1513,9 @@ async function chat(
     return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, stack: v.stack ?? null, navGuide: v.navGuide ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
   }
 
-  const hits = mergeAndRank(vecRes.rows, kwHits, staff);
+  let hits = mergeAndRank(vecRes.rows, kwHits, staff);
 
-  const top = hits?.[0]?.similarity ?? null;
+  let top = hits?.[0]?.similarity ?? null;
 
   const logQuestion = imgPart ? `[圖片] ${question}` : question;
 
@@ -1771,6 +1771,41 @@ async function chat(
         await saveQaCache(cacheKey, { q: question, answer, sources: mapPick.sources, links, images: mapPick.images, stack, top_score: top, vec: roundVec(qv) });
       }
       return json({ answer, sources: mapPick.sources, links, images: mapPick.images, stack, internal: [], top_score: top, log_id: logRow?.id ?? null });
+    }
+  }
+
+  // 低信心自動「換句話說重搜」（Query Rewrite Fallback）：
+  // 只有當第一次檢索沒命中或最高分偏低（< 0.65）時才觸發；平常命中好的題目 0 額外耗時、0 額外額度。
+  // 把口語／錯字／不精準的問法自動改寫成東華官方行政關鍵字再重搜一次，減少「換句話說才找得到」的情況。
+  if (!imgPart && (!hits?.length || (top !== null && Number(top) < 0.65))) {
+    try {
+      const rw = await gemini(`models/${GEMINI_MODEL}:generateContent`, {
+        contents: [{ role: "user", parts: [{ text:
+          `請把以下學生對東華大學的口語或模糊提問，改寫成 5～10 個「大學教務／學務／入學官方名詞與關鍵字」（用空白分隔，只輸出關鍵字，不要解釋、不要加標點）：\n問題：${question}` }] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 60 },
+      });
+      const rewritten = (rw?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? "").join("") ?? "")
+        .replace(/[\r\n]+/g, " ").trim().slice(0, 140);
+      if (rewritten && rewritten !== question) {
+        const expandedRw = await expandQuery(rewritten);
+        const [rwVec, rwKw] = await Promise.all([
+          embed([expandedRw], "RETRIEVAL_QUERY").then(async ([v2]) => {
+            const { data } = await sb.rpc("match_chunks", {
+              query_embedding: v2, match_count: CANDIDATE_K, min_similarity: Math.max(0.50, MIN_SIM - 0.04), include_staff: staff,
+            });
+            return data ?? [];
+          }).catch(() => []),
+          sb.rpc("match_chunks_text", { q: expandedRw, match_count: CANDIDATE_K, include_staff: staff }).then((r) => r.data ?? []),
+        ]);
+        const retryHits = mergeAndRank([...vecRes.rows, ...rwVec], [...kwHits, ...rwKw], staff);
+        const retryTop = retryHits?.[0]?.similarity ?? null;
+        if (retryHits.length && (top === null || (retryTop !== null && Number(retryTop) >= Number(top)))) {
+          hits = retryHits;
+          top = retryTop;
+        }
+      }
+    } catch (e) {
+      console.error("query rewrite retry skipped:", e);
     }
   }
 
@@ -2789,6 +2824,8 @@ const NIGHTLY = [
   { q: "衛生保健組的分機是多少？", expect: ["6253"] },
 ];
 async function nightlyCheck() {
+  // 每晚 03:00 順手執行資料庫自動維護（清過期快取、限流、空段並同步官網監看，0 消耗 Gemini 額度）
+  try { await sb.rpc("db_optimize"); } catch (e) { logError("db_optimize", e); }
   const results: any[] = [];
   for (const it of NIGHTLY) {
     const t0 = Date.now();
