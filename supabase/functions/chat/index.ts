@@ -486,7 +486,7 @@ const FLOOR_MAP: Record<string, string> = { "1": "一", "2": "二", "3": "三", 
 
 // 東華課表教室代碼／教室名稱導航：即使新生沒打「平面圖」，只要問「管D203在哪」「理二305幾樓」「共B102怎麼走」也能拆解大樓與樓層並附上對應平面圖與全校地圖精準紅點座標
 const CLASSROOM_BUILDINGS: { name: string; alias: RegExp; mapRe: RegExp | null; pin: { x: number; y: number; label: string }; tip: string }[] = [
-  { name: "管理學院大樓", alias: /管理學院|管院|(?<![A-Za-z\u4e00-\u9fff])管(?=[A-Za-z]?\s*[B1-4]\d{2}|[A-Za-z]\d|演講|階梯|大樓)/, mapRe: /管理學院/, pin: { x: 37.2, y: 52.5, label: "管理學院" }, tip: "管理學院分為 A、B、C、D 區，進入後可依指標找對應區域的樓梯或電梯上樓。" },
+  { name: "管理學院大樓", alias: /管理學院|管院|(?<![A-Za-z\u4e00-\u9fff])管(?=[A-Za-z]?\s*[B1-4]\d{2}|[A-Za-z]\d|演講|階梯|大樓)/, mapRe: /管理學院/, pin: { x: 37.2, y: 52.5, label: "管理學院" }, tip: "管理學院分為 A、B、C、D 區，進入後可依指標找對應區域的樓梯或電梯上樓（註：東南角電梯只到 3 樓，前往 4 樓請改搭西北側電梯或走樓梯）。" },
   { name: "理工一館", alias: /理工一館|理工一|理一/, mapRe: /理工一館/, pin: { x: 48.0, y: 61.5, label: "理工一館" }, tip: "理工一館位於理工學院區，共有 1～4 樓。" },
   { name: "理工二館", alias: /理工二館|理工二|理二/, mapRe: /理工二館/, pin: { x: 55.2, y: 52.5, label: "理工二館" }, tip: "理工二館位於理工學院區，共有 1～4 樓。" },
   { name: "理工三館", alias: /理工三館|理工三|理三/, mapRe: /理工三館/, pin: { x: 53.8, y: 61.8, label: "理工三館" }, tip: "理工三館位於理工學院區，共有 1～4 樓。" },
@@ -631,7 +631,7 @@ type SE2EntranceOpt = {
 
 type GateDef = { id: string; label: string; short: string; startId: string; outer: { x: number; y: number } };
 type CorridorSpec = {
-  baseNodes: Record<string, { x: number; y: number; lift?: string }>;
+  baseNodes: Record<string, { x: number; y: number; lift?: string; liftFloors?: number[] }>;
   baseEdges: [string, string][];
   gates: GateDef[];
   locate: (zone: string, suffix: number, fl: number) => { door: { x: number; y: number }; room: { x: number; y: number }; links: string[] } | null;
@@ -674,7 +674,7 @@ function solveBuildingDijkstra(
   }
   if (fl !== 1) {
     for (const [k, v] of Object.entries(spec.baseNodes)) {
-      if (v.lift) addEdge(`1_${k}`, `${fl}_${k}`, 18);
+      if (v.lift && (!v.liftFloors || v.liftFloors.includes(fl))) addEdge(`1_${k}`, `${fl}_${k}`, 18);
     }
   }
   const doorId = `${fl}_DOOR`;
@@ -761,7 +761,7 @@ const BUILDING_CORRIDORS: Record<string, CorridorSpec> = {
       E_IN: { x: 84.0, y: 62.0 },
       SW: { x: 15.5, y: 81.5, lift: "西南側樓梯" },
       SC: { x: 50.0, y: 81.5 },
-      SE: { x: 84.0, y: 81.5, lift: "東南側電梯" },
+      SE: { x: 84.0, y: 81.5, lift: "東南側電梯（只到 3F）", liftFloors: [1, 2, 3] },
     },
     baseEdges: [["NW", "NC"], ["NC", "NE"], ["NW", "W_IN"], ["W_IN", "SW"], ["NE", "E_IN"], ["E_IN", "SE"], ["SW", "SC"], ["SC", "SE"]],
     gates: [

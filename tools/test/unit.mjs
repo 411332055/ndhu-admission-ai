@@ -426,6 +426,7 @@ console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字"
   check("資料庫具備每晚自動維護函式 db_optimize 與 hnsw.ef_search 調優", /function public\.db_optimize/.test(read("supabase/schema.sql")) && /hnsw\.ef_search/.test(read("supabase/schema.sql")));
   check("前端具備 3 步驟導航卡、出入口切換與三段字體大小切換", /function renderNavGuide/.test(read("docs/common.js")) && /nav-gate-btn/.test(read("docs/common.js")) && /function initFontSize/.test(read("docs/common.js")));
   check("前端具備平面圖動態發光 SVG 路徑繪製（renderRouteOverlay）", /function renderRouteOverlay/.test(read("docs/common.js")) && /@keyframes routeFlow/.test(read("docs/style.css")));
+  check("管理學院東南側電梯限制只到 3F（往 4F 不會誤導搭東南電梯）", /liftFloors:\s*\[1,\s*2,\s*3\]/.test(src) && /v\.liftFloors\.includes\(fl\)/.test(src));
 }
 
 console.log("\n17. 自製圖示與主題（不用 emoji，每個圖示都存在）");
