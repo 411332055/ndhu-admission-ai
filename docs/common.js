@@ -1157,12 +1157,51 @@ window.APP_UI = (() => {
             <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
           </div>
           <p class="sheet-sub" id="bulMeta">系統每天自動巡邏東華教務處、新生專區、生輔組與招生網，並同步更新知識庫。</p>
+          <div class="bul-sub-box">
+            <div class="bul-sub-head">${ICON('mail')}<b>Gmail 新公告自動推播</b><span>有最新入學／教務公告時自動寄信通知你</span></div>
+            <form id="bulSubForm" class="bul-sub-form">
+              <input type="email" id="bulSubEmail" placeholder="輸入 Gmail 或 @gms.ndhu.edu.tw" aria-label="訂閱通知的 Email" required>
+              <button type="submit" class="primary" id="bulSubBtn">訂閱</button>
+              <button type="button" class="ghost" id="bulUnsubBtn">退訂</button>
+            </form>
+            <div class="status" id="bulSubStatus"></div>
+          </div>
           <div class="sheet-list" id="bulList"><div class="status" style="padding:14px;text-align:center">載入最新公告中…</div></div>
           <div class="sheet-foot" id="bulBoards"></div>
         </div>`;
       m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
       m.querySelector('.lightbox-close').onclick = () => { m.hidden = true; };
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) m.hidden = true; });
+      const subForm = m.querySelector('#bulSubForm');
+      const subEmail = m.querySelector('#bulSubEmail');
+      const subSt = m.querySelector('#bulSubStatus');
+      const runSub = async (act) => {
+        const em = (subEmail.value || '').trim();
+        if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+          subSt.className = 'status err';
+          subSt.textContent = '請輸入正確的 Gmail 或學校信箱';
+          return;
+        }
+        subSt.className = 'status';
+        subSt.textContent = act === 'subscribe_bulletin' ? '訂閱處理中…' : '取消訂閱中…';
+        try {
+          const r = await fetch(url, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: act, email: em }),
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) throw new Error(d.error || '操作失敗');
+          subSt.className = 'status ok';
+          subSt.textContent = d.message || '完成！';
+          haptic(8);
+          toast(act === 'subscribe_bulletin' ? '已訂閱最新公告 Gmail 通知' : '已取消公告通知訂閱');
+        } catch (err) {
+          subSt.className = 'status err';
+          subSt.textContent = err.message || '暫時無法連線，請稍後再試';
+        }
+      };
+      subForm.onsubmit = e => { e.preventDefault(); runSub('subscribe_bulletin'); };
+      m.querySelector('#bulUnsubBtn').onclick = () => runSub('unsubscribe_bulletin');
       document.body.appendChild(m);
     }
     const meta = m.querySelector('#bulMeta');

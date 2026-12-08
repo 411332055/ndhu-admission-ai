@@ -38,6 +38,8 @@ const VISION_MODEL = Deno.env.get("VISION_MODEL") ?? "gemini-3.8-flash";
 // 備援順序：同等級輕量模型優先（快），最後才用較強的 3.8 Flash
 const FALLBACK_MODELS = [GEMINI_MODEL, "gemini-3.1-flash-lite", "gemini-3.8-flash"].filter((m, i, a) => a.indexOf(m) === i);
 const EMBED_MODEL = Deno.env.get("EMBED_MODEL") ?? "gemini-embedding-001";
+const MAIL_WEBHOOK = Deno.env.get("MAIL_WEBHOOK") ?? "";     // 選用：Google Apps Script 網頁應用程式網址（免費推播最新公告到學生 Gmail）
+const MAIL_WEBHOOK_SECRET = Deno.env.get("MAIL_WEBHOOK_SECRET") ?? "";
 const DIM = 768;
 const TOP_K = 5;
 const CANDIDATE_K = 10;
@@ -2794,7 +2796,119 @@ async function bulletinStep() {
   state.seenUrls = [...seenSet].slice(-500);
   state.logs = state.logs.slice(0, 25);
   await sb.from("app_cache").upsert({ key: "bulletin_sync", value: state, updated_at: state.lastCheckedAt });
-  return json({ ok: true, checkedBoards: BULLETIN_BOARDS.length, processed: actions.length, pendingMore: Math.max(0, discovered.length - todo.length), actions });
+  // 若有新匯入／更新的公告且已設定 MAIL_WEBHOOK，自動推播 Email 通知所有已訂閱學生
+  const pushed = actions.filter((a) => ["insert", "replace_old", "supplement"].includes(a.action));
+  let mailSummary: any = null;
+  if (pushed.length && MAIL_WEBHOOK) {
+    mailSummary = await sendBulletinEmails(pushed.map((a) => ({ title: a.title, url: a.url, at: a.at })));
+  }
+
+  return json({ ok: true, checkedBoards: BULLETIN_BOARDS.length, processed: actions.length, pendingMore: Math.max(0, discovered.length - todo.length), actions, mail: mailSummary });
+}
+
+function makeSubToken() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function subscribeBulletin(emailRaw: unknown, ip: string) {
+  if (!(await allowRequest(`sub:${ip}`, 6, 60))) return json({ error: "操作太頻繁，請稍候再試。" }, 429);
+  const email = String(emailRaw ?? "").trim().toLowerCase();
+  if (!email || email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return json({ error: "請輸入正確的 Email（例如 Gmail 或 @gms.ndhu.edu.tw）" }, 400);
+  }
+  const { data: existing } = await sb.from("bulletin_subscribers").select("id, token").eq("email", email).maybeSingle();
+  const token = existing?.token || makeSubToken();
+  const { error } = await sb.from("bulletin_subscribers").upsert(
+    { email, token, active: true, updated_at: new Date().toISOString() },
+    { onConflict: "email" },
+  );
+  if (error) throw error;
+  return json({ ok: true, message: "訂閱成功！東華有最新入學／教務公告時會自動寄到你的信箱。" });
+}
+
+async function unsubscribeBulletin(emailRaw: unknown, tokenRaw: unknown, ip: string) {
+  if (!(await allowRequest(`unsub:${ip}`, 10, 60))) return json({ error: "操作太頻繁，請稍候再試。" }, 429);
+  const token = String(tokenRaw ?? "").trim();
+  const email = String(emailRaw ?? "").trim().toLowerCase();
+  if (!token && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    return json({ error: "請輸入要取消訂閱的 Email" }, 400);
+  }
+  const q = sb.from("bulletin_subscribers").update({ active: false, updated_at: new Date().toISOString() });
+  const { error } = token ? await q.eq("token", token) : await q.eq("email", email);
+  if (error) throw error;
+  return json({ ok: true, message: "已取消訂閱東華最新校網公告通知。" });
+}
+
+async function sendBulletinEmails(items: { title: string; url: string; at?: string }[], subjectPrefix = "【東華最新校網公告】") {
+  const { data: subs, error } = await sb.from("bulletin_subscribers")
+    .select("email, token").eq("active", true).order("id", { ascending: true }).limit(95);
+  if (error) throw error;
+  const list = subs ?? [];
+  if (!list.length) return { ok: true, configured: !!MAIL_WEBHOOK, subscribers: 0, sent: 0, message: "目前尚無已訂閱的學生信箱" };
+  if (!MAIL_WEBHOOK) {
+    return { ok: false, configured: false, subscribers: list.length, sent: 0, error: "尚未在 Supabase Secrets 設定 MAIL_WEBHOOK（Google Apps Script 寄信網址）" };
+  }
+  const escHtml = (s: string) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
+  const today = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const subject = `${subjectPrefix}${items.length === 1 ? items[0].title.slice(0, 42) : `今日更新 ${items.length} 則重要公告（${today}）`}`;
+  const cards = items.map((it) =>
+    `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;margin:10px 0;background:#ffffff">` +
+    `<div style="font-size:15px;font-weight:700;color:#111827;margin-bottom:8px">${escHtml(it.title)}</div>` +
+    `<a href="${escHtml(it.url)}" style="display:inline-block;padding:6px 12px;border-radius:999px;background:#0f766e;color:#ffffff;text-decoration:none;font-size:13px;font-weight:600;margin-right:8px">查看東華官方原文 ↗</a>` +
+    `<a href="https://411332055.github.io/ndhu-admission-ai/" style="display:inline-block;padding:6px 12px;border-radius:999px;background:#f3f4f6;color:#0f766e;text-decoration:none;font-size:13px;font-weight:600">問 AI 整理重點</a>` +
+    `</div>`
+  ).join("");
+
+  let sent = 0;
+  const failed: string[] = [];
+  for (const s of list) {
+    const unsubUrl = `https://krbrxahyebnvjnxievjb.supabase.co/functions/v1/chat?unsubscribe=${encodeURIComponent(s.token)}`;
+    const html = `<div style="font-family:'Noto Sans TC',Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;background:#f9fafb;border-radius:16px">` +
+      `<h2 style="margin:0 0 6px;color:#0f766e;font-size:18px">東華大學入學行政 AI 助理｜最新校網公告</h2>` +
+      `<p style="margin:0 0 14px;color:#4b5563;font-size:13px">系統每日自動巡邏東華教務處、新生專區、生輔組與招生網，以下為最新同步之官方公告（${today}）：</p>` +
+      cards +
+      `<p style="margin:18px 0 0;color:#9ca3af;font-size:12px;text-align:center">若不想再收到通知，可點此 <a href="${unsubUrl}" style="color:#6b7280">一鍵取消訂閱</a>。</p>` +
+      `</div>`;
+    try {
+      const r = await fetch(MAIL_WEBHOOK, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ secret: MAIL_WEBHOOK_SECRET, to: s.email, subject, html }),
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (r.ok) sent++;
+      else failed.push(`${s.email}(${r.status})`);
+    } catch (e) {
+      failed.push(`${s.email}(err)`);
+      logError("mail_push", `${s.email}: ${String((e as Error)?.message ?? e)}`);
+    }
+  }
+  return { ok: sent > 0 || failed.length === 0, configured: true, subscribers: list.length, sent, failed: failed.slice(0, 5) };
+}
+
+async function listBulletinSubscribers() {
+  const { data, error } = await sb.from("bulletin_subscribers")
+    .select("id, email, active, created_at").order("created_at", { ascending: false }).limit(200);
+  if (error) throw error;
+  const rows = data ?? [];
+  return json({
+    ok: true,
+    mailConfigured: !!MAIL_WEBHOOK,
+    activeCount: rows.filter((r: any) => r.active).length,
+    totalCount: rows.length,
+    items: rows,
+  });
+}
+
+async function pushLatestBulletins() {
+  const { data: cached } = await sb.from("app_cache").select("value").eq("key", "bulletin_sync").maybeSingle();
+  const logs = Array.isArray(cached?.value?.logs) ? cached.value.logs : [];
+  const items = logs.slice(0, 5).map((x: any) => ({ title: String(x.title ?? ""), url: String(x.url ?? ""), at: x.at })).filter((x: any) => x.title && x.url);
+  if (!items.length) return json({ error: "目前尚無最新公告可推播" }, 400);
+  const res = await sendBulletinEmails(items, "【東華最新校網公告推播】");
+  return json(res, res.ok ? 200 : 400);
 }
 
 async function bulletinLatest() {
@@ -2871,6 +2985,17 @@ async function saveEval(total: number, passed: number, partial: number, details:
 Deno.serve(async (req) => {
   currentCors = corsHeaders(req.headers.get("origin"));
   if (req.method === "OPTIONS") return new Response("ok", { headers: currentCors });
+  if (req.method === "GET") {
+    const unsubToken = new URL(req.url).searchParams.get("unsubscribe");
+    if (unsubToken) {
+      await sb.from("bulletin_subscribers").update({ active: false, updated_at: new Date().toISOString() }).eq("token", unsubToken.trim());
+      return new Response(
+        `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>已取消訂閱</title><body style="font-family:sans-serif;max-width:460px;margin:60px auto;padding:24px;text-align:center"><h2>已取消訂閱東華最新校網公告</h2><p style="color:#555">之後不會再寄送通知信到你的信箱。若未來想重新開啟，隨時可回到 AI 助理的「公告」視窗重新訂閱。</p><a href="https://411332055.github.io/ndhu-admission-ai/" style="display:inline-block;margin-top:12px;padding:10px 18px;border-radius:999px;background:#0f766e;color:#fff;text-decoration:none">返回東華入學 AI 助理</a></body></html>`,
+        { headers: { "Content-Type": "text/html; charset=utf-8" } },
+      );
+    }
+    return json({ error: "請用 POST" }, 405);
+  }
   if (req.method !== "POST") return json({ error: "請用 POST" }, 405);
   try {
     const body = await req.json().catch(() => ({}));
@@ -2909,6 +3034,8 @@ Deno.serve(async (req) => {
     if (action === "staged_step") return await stagedStep();
     if (action === "watch_step") return await watchStep();
     if (action === "bulletin_latest") return await bulletinLatest();
+    if (action === "subscribe_bulletin") return await subscribeBulletin(body.email, ip);
+    if (action === "unsubscribe_bulletin") return await unsubscribeBulletin(body.email, body.token, ip);
     if (action === "bulletin_step") {
       if (!(await allowRequest("bulletin_step", 4, 3600))) return json({ error: "巡邏太頻繁，請稍後再試" }, 429);
       return await bulletinStep();
@@ -2953,6 +3080,8 @@ Deno.serve(async (req) => {
     if (action === "synonyms") return await listSynonyms();
     if (action === "save_synonym") return await saveSynonym(body.term, body.expands);
     if (action === "delete_synonym") return await deleteSynonym(body.term);
+    if (action === "bulletin_subscribers") return await listBulletinSubscribers();
+    if (action === "push_bulletins") return await pushLatestBulletins();
     if (action === "clear_cache") {
       await clearQaCache();
       return json({ ok: true });
