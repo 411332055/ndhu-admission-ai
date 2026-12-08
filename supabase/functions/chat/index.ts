@@ -32,9 +32,11 @@ function safeEqual(a: unknown, b: string) {
 }
 const isAdmin = (k: unknown) => safeEqual(k, ADMIN_KEY);
 const isStaff = (k: unknown) => safeEqual(k, STAFF_KEY) || isAdmin(k);  // 管理者也能用行政端
-const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.1-flash-lite";
-// 備援順序：同等級輕量模型優先（快），最後才用較慢但較強的 3.8 Flash；三者皆在免費方案內
-const FALLBACK_MODELS = [GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-flash-lite"].filter((m, i, a) => a.indexOf(m) === i);
+const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
+// 圖片判讀／平面圖畫路徑專用模型（2026/12/31 前半價特惠，空間與文字辨識最強）
+const VISION_MODEL = Deno.env.get("VISION_MODEL") ?? "gemini-3.8-flash";
+// 備援順序：同等級輕量模型優先（快），最後才用較強的 3.8 Flash
+const FALLBACK_MODELS = [GEMINI_MODEL, "gemini-3.1-flash-lite", "gemini-3.8-flash"].filter((m, i, a) => a.indexOf(m) === i);
 const EMBED_MODEL = Deno.env.get("EMBED_MODEL") ?? "gemini-embedding-001";
 const DIM = 768;
 const TOP_K = 5;
@@ -877,7 +879,7 @@ async function locateRoomOnFloorplan(
         `- targetPoints：在「目標樓層平面圖」上，從該樓層樓梯／電梯口沿走廊走到目標教室的 2～5 個路徑轉折點座標（最後一點為目標教室位置）。\n` +
         `若找不到或字跡模糊無法確認，請設 found=false、summary=""、陣列皆 []，絕不猜測。`,
     });
-    const out = await gemini(`models/${GEMINI_MODEL}:generateContent`, {
+    const out = await gemini(`models/${VISION_MODEL}:generateContent`, {
       contents: [{ role: "user", parts }],
       generationConfig: {
         temperature: 0,
@@ -1076,7 +1078,7 @@ async function chat(
       }).select("id").single(),
       v.links ? Promise.resolve(v.links) : sourceLinks(v.sources ?? []),
     ]);
-    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, stack: v.stack ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
+    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, stack: v.stack ?? null, navGuide: v.navGuide ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
   }
 
   // 混合檢索平行跑：向量（語意）與關鍵字（標題＋內文＋英數代碼）同時執行，再用 RRF 融合重排
@@ -1112,7 +1114,7 @@ async function chat(
       }).select("id").single(),
       v.links ? Promise.resolve(v.links) : sourceLinks(v.sources ?? []),
     ]);
-    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, stack: v.stack ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
+    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, stack: v.stack ?? null, navGuide: v.navGuide ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
   }
 
   const hits = mergeAndRank(vecRes.rows, kwHits, staff);
@@ -1246,14 +1248,56 @@ async function chat(
       const gmapQuery = `國立東華大學 ${roomInfo.building.pin.label}`;
       const gpsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(gmapQuery)}&travelmode=walking`;
       const gmap = { label: roomInfo.building.pin.label, query: gmapQuery, navUrl: gpsUrl };
+
+      // 給人看的直覺 3 步驟導航卡（步驟 1 走到大樓 → 步驟 2 進 1F 上樓 → 步驟 3 抵達教室，預設停在目標樓層大圖）
+      const navSteps: any[] = [];
+      if (campusMap) {
+        navSteps.push({
+          tag: "1. 走到大樓",
+          title: `前往 ${roomInfo.building.pin.label}`,
+          tip: "看全校地圖紅點，或直接點下方按鈕開 Google Maps 步行導航到大樓入口。",
+          source: campusMap.source,
+          url: campusMap.image_url,
+          pin: roomInfo.building.pin,
+        });
+      }
+      if (entryMap && roomInfo.floorNum && roomInfo.floorNum !== "1") {
+        navSteps.push({
+          tag: "2. 1F 找樓梯",
+          title: `進 1F 入口 → 上 ${roomInfo.floorNum} 樓`,
+          tip: routesByUrl[entryMap.image_url]
+            ? `跟著圖上「綠點入口 → 箭頭線 → 紅點梯口」走最近樓梯／電梯上 ${roomInfo.floorNum} 樓。`
+            : `從 1F 主入口進門後，依指標搭樓梯或電梯上 ${roomInfo.floorNum} 樓。`,
+          source: entryMap.source,
+          url: entryMap.image_url,
+          ...(routesByUrl[entryMap.image_url] ? { route: routesByUrl[entryMap.image_url] } : {}),
+        });
+      }
+      if (bMaps[0]) {
+        const stepNum = navSteps.length + 1;
+        navSteps.push({
+          tag: `${stepNum}. 抵達${codeLabel || (roomInfo.floorNum ? roomInfo.floorNum + "F" : "教室")}`,
+          title: `${roomInfo.floorZh || ""}・目標教室 ${codeLabel || ""}`.trim(),
+          tip: routesByUrl[bMaps[0].image_url]
+            ? `出梯口後沿「綠點 → 箭頭線 → 紅點（${codeLabel}）」即可抵達，點圖可全螢幕放大。`
+            : `點下方平面圖可全螢幕雙指放大找門牌。${roomInfo.building.tip}`,
+          source: bMaps[0].source,
+          url: bMaps[0].image_url,
+          ...(routesByUrl[bMaps[0].image_url] ? { route: routesByUrl[bMaps[0].image_url] } : {}),
+        });
+      }
+      const navGuide = navSteps.length ? {
+        title: `${roomInfo.building.pin.label}${codeLabel ? ` ${codeLabel}` : ""}`,
+        subtitle: `${roomInfo.building.name}${roomInfo.zone ? `・${roomInfo.zone} 區` : ""}${roomInfo.floorZh ? `・${roomInfo.floorZh}` : ""}`,
+        exact: exactAlgo,
+        gmap,
+        defaultStep: navSteps.length - 1,
+        steps: navSteps,
+      } : null;
+
       const lines = [
-        `這間教室位於 **${roomInfo.building.name}**${roomInfo.zone ? `（**${roomInfo.zone} 區／${roomInfo.zone} 棟**）` : ""}${roomInfo.floorZh ? `的 **${roomInfo.floorZh}**` : ""}${codeLabel ? `（教室編號：**${codeLabel}**）` : ""}！`,
-        visionHint ? `\n**教學樓入口 → 教室最短室內路徑（${exactAlgo ? "真實走廊 Dijkstra 演算法・已繪製於平面圖" : "AI 實景判讀平面圖"}）：**\n${visionHint}` : "",
-        "",
-        "**怎麼找最快：**",
-        `- **第 1 步（Google Maps 導航到大樓入口）**：[開啟 Google Maps 步行導航（從我目前位置 → ${roomInfo.building.pin.label}）](${gpsUrl})，也可看下方全校地圖閃爍紅點。`,
-        `- **第 2 步（跟著圖上動態路徑線走）**：${roomInfo.floorZh ? `東華教室編號第一碼代表樓層（${codeLabel || roomInfo.floorNum} → **${roomInfo.floorZh}**），下方平面圖已直接畫出 **綠點（入口／梯口）→ 動態藍綠路線 → 紅點（教室）**。` : ""}${roomInfo.building.tip}`,
-        bMaps.length ? "- **第 3 步（2.5D 立體樓層與全螢幕放大）**：點開任一張平面圖都能全螢幕雙指放大，路徑線會同步精準鎖定不跑位。" : "",
+        `**${codeLabel || roomInfo.building.pin.label}** 在 **${roomInfo.building.name}**${roomInfo.zone ? `（**${roomInfo.zone} 區**）` : ""}${roomInfo.floorZh ? `的 **${roomInfo.floorZh}**` : ""}！直接照下方 3 步驟路線圖走最快：`,
+        visionHint ? `\n${visionHint}` : "",
       ].filter(Boolean).join("\n");
       const mapSources = chosen.map((x: any) => x.source);
       const mapImages = chosen.map((x: any) => ({
@@ -1269,9 +1313,9 @@ async function chat(
         sourceLinks(mapSources),
       ]);
       if (cacheKey) {
-        await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, gmap, stack, top_score: top, vec: roundVec(qv) });
+        await saveQaCache(cacheKey, { q: question, answer: lines, sources: mapSources, links, images: mapImages, gmap, stack, navGuide, top_score: top, vec: roundVec(qv) });
       }
-      return json({ answer: lines, sources: mapSources, links, images: mapImages, gmap, stack, internal: [], top_score: top, log_id: logRow?.id ?? null });
+      return json({ answer: lines, sources: mapSources, links, images: mapImages, gmap, stack, navGuide, internal: [], top_score: top, log_id: logRow?.id ?? null });
     }
   }
 
@@ -1351,7 +1395,8 @@ async function chat(
   if (stream) {
     let upstream: Response;
     try {
-      upstream = await geminiStreamFetch(`models/${GEMINI_MODEL}:streamGenerateContent`, reqBody);
+      const chatModel = imgPart ? VISION_MODEL : GEMINI_MODEL;
+      upstream = await geminiStreamFetch(`models/${chatModel}:streamGenerateContent`, reqBody);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       console.error("chat stream failed:", msg);
@@ -1433,7 +1478,8 @@ async function chat(
   // 非串流模式（向下相容）
   let data;
   try {
-    data = await gemini(`models/${GEMINI_MODEL}:generateContent`, reqBody);
+    const chatModel = imgPart ? VISION_MODEL : GEMINI_MODEL;
+    data = await gemini(`models/${chatModel}:generateContent`, reqBody);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error("chat generate failed:", msg);

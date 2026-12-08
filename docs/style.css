@@ -1137,6 +1137,134 @@ html[data-theme="dark"] .route-pill {
   background: rgba(56, 189, 248, 0.22);
   color: #7dd3fc;
 }
+/* ── 給人看的直覺 3 步驟導航卡（v40） ── */
+.nav-guide-card {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+.nav-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.nav-guide-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.nav-guide-title b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .95rem;
+  color: var(--green-dark);
+}
+.nav-guide-title span { font-size: .76rem; color: var(--muted); }
+.nav-toggle-3d {
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font: inherit;
+  font-size: .76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nav-toggle-3d:hover { border-color: var(--green); color: var(--green-dark); }
+.nav-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.nav-step-btn {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 7px 6px;
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .16s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-step-btn.on {
+  background: linear-gradient(135deg, var(--green-light), var(--green));
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(var(--accent-rgb), 0.28);
+}
+.nav-panel { display: none; }
+.nav-panel.on { display: block; }
+.nav-canvas {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--surface);
+  cursor: zoom-in;
+  padding: 4px;
+}
+.nav-canvas .pin-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  width: auto;
+  height: auto;
+}
+.nav-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 12px;
+  font-size: .74rem;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-top: 1px solid var(--line);
+}
+.nav-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.lg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.lg-dot.is-s { background: #10b981; }
+.lg-dot.is-e { background: #ef4444; }
+.lg-line { width: 16px; height: 3px; border-radius: 2px; background: #0284c7; display: inline-block; }
+.nav-tip {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-top: 1px solid var(--line);
+}
+.nav-tip b { font-size: .9rem; color: var(--text); }
+.nav-tip span { font-size: .82rem; color: var(--muted); line-height: 1.5; }
+.nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.nav-gmap-wrap { border-top: 1px solid var(--line); }
+.nav-3d-wrap { padding: 0 10px 10px; }
+.nav-3d-wrap .fstack-card { margin-top: 6px; }
 /* ── 最新校網公告彈窗卡片 ── */
 .bul-row {
   flex-direction: column;

@@ -264,9 +264,11 @@ window.APP_UI = (() => {
     const pts = route.points.map(p => `${p.x},${p.y}`).join(' ');
     const first = route.points[0];
     const last = route.points[route.points.length - 1];
+    const mid = 'rta-' + Math.random().toString(36).slice(2, 7);
     const svg = `<svg class="route-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs><marker id="${mid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/></marker></defs>
       <polyline class="route-glow" points="${pts}" vector-effect="non-scaling-stroke"/>
-      <polyline class="route-line" points="${pts}" vector-effect="non-scaling-stroke"/>
+      <polyline class="route-line" points="${pts}" vector-effect="non-scaling-stroke" marker-mid="url(#${mid})" marker-end="url(#${mid})"/>
     </svg>`;
     if (compact) {
       return svg
@@ -276,6 +278,95 @@ window.APP_UI = (() => {
     return svg
       + renderPinHtml({ x: first.x, y: first.y, label: route.startLabel || '起點', kind: 'start' })
       + renderPinHtml({ x: last.x, y: last.y, label: route.endLabel || '目標', kind: 'end' });
+  }
+  // 給人看的直覺 3 步驟導航卡（取代堆疊多張重複卡片：一個大圖畫布＋步驟切換＋圖例＋Google Maps 一鍵導航＋可展開 2.5D）
+  function renderNavGuide(guide, stack) {
+    if (!guide || !Array.isArray(guide.steps) || !guide.steps.length) return '';
+    const def = Math.max(0, Math.min(guide.steps.length - 1, Number(guide.defaultStep ?? guide.steps.length - 1)));
+    const embedUrl = guide.gmap?.query
+      ? `https://maps.google.com/maps?q=${encodeURIComponent(guide.gmap.query)}&t=&z=17&ie=UTF8&iwloc=&output=embed`
+      : '';
+    return `<div class="nav-guide-card" data-step="${def}">
+      <div class="nav-guide-head">
+        <div class="nav-guide-title">
+          <b>${ICON('map')}${esc(guide.title || '教室導航')}</b>
+          <span>${esc(guide.subtitle || '')}${guide.exact ? '・真實走廊路線' : ''}</span>
+        </div>
+        ${stack ? `<button type="button" class="nav-toggle-3d" title="查看整棟 2.5D 立體樓層">2.5D 立體</button>` : ''}
+      </div>
+      <div class="nav-steps" role="tablist">${guide.steps.map((s, i) =>
+        `<button type="button" class="nav-step-btn${i === def ? ' on' : ''}" data-i="${i}">${esc(s.tag)}</button>`).join('')}
+      </div>
+      <div class="nav-panels">${guide.steps.map((s, i) => {
+        const pins = s.pin ? [s.pin] : [];
+        const hasRoute = s.route && Array.isArray(s.route.points) && s.route.points.length >= 2;
+        return `<div class="nav-panel${i === def ? ' on' : ''}" data-i="${i}">
+          <div class="nav-canvas" data-url="${esc(s.url)}" data-cap="${esc(s.source || s.title)}"${pins.length ? ` data-pins="${esc(JSON.stringify(pins))}"` : ''}${hasRoute ? ` data-route="${esc(JSON.stringify(s.route))}"` : ''}>
+            <div class="pin-stage">
+              <img src="${esc(s.url)}" alt="${esc(s.source || s.title)}" loading="lazy" decoding="async">
+              ${hasRoute ? renderRouteOverlay(s.route) : ''}${pins.map(renderPinHtml).join('')}
+            </div>
+          </div>
+          ${hasRoute ? `<div class="nav-legend"><span><i class="lg-dot is-s"></i>綠點：起點</span><span><i class="lg-line"></i>箭頭線：最短路線</span><span><i class="lg-dot is-e"></i>紅點：目的地</span></div>` : ''}
+          <div class="nav-tip"><b>${esc(s.title)}</b><span>${esc(s.tip)}</span></div>
+        </div>`;
+      }).join('')}</div>
+      <div class="nav-actions">
+        ${guide.gmap?.navUrl ? `<a class="gmap-btn primary" href="${esc(guide.gmap.navUrl)}" target="_blank" rel="noopener noreferrer">${ICON('arrow-right')}Google Maps 步行導航 ${ICON('external', 'trail')}</a>` : ''}
+        <button type="button" class="gmap-btn nav-zoom-btn">${ICON('search')}放大看門牌</button>
+        ${embedUrl ? `<button type="button" class="gmap-btn nav-gmap-toggle" data-src="${esc(embedUrl)}">${ICON('map')}實景地圖</button>` : ''}
+      </div>
+      <div class="nav-gmap-wrap" hidden></div>
+      ${stack ? `<div class="nav-3d-wrap" hidden>${renderFloorStack(stack)}</div>` : ''}
+    </div>`;
+  }
+  function bindNavGuide(root) {
+    root.querySelectorAll('.nav-guide-card').forEach(card => {
+      const btns = [...card.querySelectorAll('.nav-step-btn')];
+      const panels = [...card.querySelectorAll('.nav-panel')];
+      let cur = Number(card.dataset.step || 0);
+      const show = (idx) => {
+        cur = idx;
+        card.dataset.step = String(idx);
+        btns.forEach((b, i) => b.classList.toggle('on', i === idx));
+        panels.forEach((p, i) => p.classList.toggle('on', i === idx));
+      };
+      btns.forEach((b, i) => b.onclick = () => { haptic(8); show(i); });
+      const openCur = () => {
+        const cv = panels[cur]?.querySelector('.nav-canvas');
+        if (!cv) return;
+        let pins = [], route = null;
+        if (cv.dataset.pins) { try { pins = JSON.parse(cv.dataset.pins); } catch {} }
+        if (cv.dataset.route) { try { route = JSON.parse(cv.dataset.route); } catch {} }
+        openLightbox(cv.dataset.url, cv.dataset.cap, pins, route);
+      };
+      card.querySelectorAll('.nav-canvas').forEach(cv => { cv.onclick = openCur; });
+      const zBtn = card.querySelector('.nav-zoom-btn');
+      if (zBtn) zBtn.onclick = openCur;
+      const gBtn = card.querySelector('.nav-gmap-toggle');
+      const gWrap = card.querySelector('.nav-gmap-wrap');
+      if (gBtn && gWrap) {
+        gBtn.onclick = () => {
+          haptic(8);
+          const opening = gWrap.hidden;
+          if (opening && !gWrap.innerHTML) {
+            gWrap.innerHTML = `<iframe class="gmap-frame" src="${esc(gBtn.dataset.src)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="Google Maps"></iframe>`;
+          }
+          gWrap.hidden = !opening;
+          gBtn.classList.toggle('on', opening);
+        };
+      }
+      const d3Btn = card.querySelector('.nav-toggle-3d');
+      const d3Wrap = card.querySelector('.nav-3d-wrap');
+      if (d3Btn && d3Wrap) {
+        d3Btn.onclick = () => {
+          haptic(8);
+          const opening = d3Wrap.hidden;
+          d3Wrap.hidden = !opening;
+          d3Btn.textContent = opening ? '收起 2.5D' : '2.5D 立體';
+        };
+      }
+    });
   }
   function renderImages(images) {
     if (!Array.isArray(images) || !images.length) return '';
@@ -1444,5 +1535,5 @@ window.APP_UI = (() => {
     window.visualViewport.addEventListener('resize', syncKb);
     window.visualViewport.addEventListener('scroll', syncKb);
   }
-  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, renderFloorStack, bindFloorStack, bindImageCards, bindVoice, suggestFollowups, initTheme, initFontSize, setFontSize, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines, haptic, toast, initScrollBottomBtn, bindInputUX };
+  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, renderFloorStack, bindFloorStack, renderNavGuide, bindNavGuide, bindImageCards, bindVoice, suggestFollowups, initTheme, initFontSize, setFontSize, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines, haptic, toast, initScrollBottomBtn, bindInputUX };
 })();
