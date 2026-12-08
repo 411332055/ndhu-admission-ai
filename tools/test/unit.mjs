@@ -420,6 +420,8 @@ console.log("\n18. 依主題整理的文件：每一段都帶分類與關鍵字"
   check("前後端具備 2.5D 立體樓層堆疊支援（buildFloorStack / renderFloorStack）", /function buildFloorStack/.test(src) && /function renderFloorStack/.test(read("docs/common.js")));
   check("校網巡邏會略過教師專用成績登錄系統公告", /教師成績登錄/.test(src));
   check("schema.sql 具備平面圖與問答紀錄效能索引", /kb_chunks_public_img_idx/.test(read("supabase/schema.sql")) && /chat_logs_role_time_idx/.test(read("supabase/schema.sql")));
+  check("後端具備理工二館真實走廊 Dijkstra 最短路徑演算法", /function computeSE2ShortestPath/.test(src));
+  check("前端具備平面圖動態發光 SVG 路徑繪製（renderRouteOverlay）", /function renderRouteOverlay/.test(read("docs/common.js")) && /@keyframes routeFlow/.test(read("docs/style.css")));
 }
 
 console.log("\n17. 自製圖示與主題（不用 emoji，每個圖示都存在）");

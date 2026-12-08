@@ -124,7 +124,7 @@ window.APP_UI = (() => {
       bubble.classList.remove('searching');
     };
   }
-  function openLightbox(url, caption, pins) {
+  function openLightbox(url, caption, pins, route) {
     let lb = document.getElementById('ndhu-lightbox');
     if (!lb) {
       lb = document.createElement('div');
@@ -248,7 +248,7 @@ window.APP_UI = (() => {
     img.alt = caption || '圖片';
     if (lbPins) {
       const list = Array.isArray(pins) ? pins : (pins && typeof pins.x === 'number' ? [pins] : []);
-      lbPins.innerHTML = list.map(renderPinHtml).join('');
+      lbPins.innerHTML = (route ? renderRouteOverlay(route) : '') + list.map(renderPinHtml).join('');
     }
     if (lb._resetZoom) lb._resetZoom();
     document.documentElement.style.overflow = 'hidden';
@@ -259,14 +259,34 @@ window.APP_UI = (() => {
     const cls = pin.kind === 'start' ? 'map-pin map-pin-start' : 'map-pin';
     return `<span class="${cls}" style="left:${pin.x}%;top:${pin.y}%" aria-label="${esc(pin.label || '目標位置')}"><span class="map-pin-ring"></span><span class="map-pin-dot"></span><span class="map-pin-label">${esc(pin.label || '目標位置')}</span></span>`;
   }
+  function renderRouteOverlay(route, compact = false) {
+    if (!route || !Array.isArray(route.points) || route.points.length < 2) return '';
+    const pts = route.points.map(p => `${p.x},${p.y}`).join(' ');
+    const first = route.points[0];
+    const last = route.points[route.points.length - 1];
+    const svg = `<svg class="route-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <polyline class="route-glow" points="${pts}" vector-effect="non-scaling-stroke"/>
+      <polyline class="route-line" points="${pts}" vector-effect="non-scaling-stroke"/>
+    </svg>`;
+    if (compact) {
+      return svg
+        + `<span class="route-dot is-start" style="left:${first.x}%;top:${first.y}%"></span>`
+        + `<span class="route-dot is-end" style="left:${last.x}%;top:${last.y}%"></span>`;
+    }
+    return svg
+      + renderPinHtml({ x: first.x, y: first.y, label: route.startLabel || '起點', kind: 'start' })
+      + renderPinHtml({ x: last.x, y: last.y, label: route.endLabel || '目標', kind: 'end' });
+  }
   function renderImages(images) {
     if (!Array.isArray(images) || !images.length) return '';
     return `<div class="ans-images">${images.map(it => {
       const pins = Array.isArray(it.pins) && it.pins.length ? it.pins : (it.pin && typeof it.pin.x === 'number' && typeof it.pin.y === 'number' ? [it.pin] : []);
+      const hasRoute = it.route && Array.isArray(it.route.points) && it.route.points.length >= 2;
       const pinAttr = pins.length ? ` data-pins="${esc(JSON.stringify(pins))}"` : '';
-      return `<figure class="ans-img-card" data-url="${esc(it.url)}" data-cap="${esc(it.source || '平面圖')}"${pinAttr}>
-        <div class="ans-img-wrap"><div class="pin-stage"><img src="${esc(it.url)}" alt="${esc(it.source || '平面圖')}" loading="lazy" decoding="async">${pins.map(renderPinHtml).join('')}</div></div>
-        <figcaption><span>${ICON('map')}${esc(it.source || '平面圖')}</span><span class="zoom-hint">${ICON('search')}點擊放大</span></figcaption>
+      const routeAttr = hasRoute ? ` data-route="${esc(JSON.stringify(it.route))}"` : '';
+      return `<figure class="ans-img-card" data-url="${esc(it.url)}" data-cap="${esc(it.source || '平面圖')}"${pinAttr}${routeAttr}>
+        <div class="ans-img-wrap"><div class="pin-stage"><img src="${esc(it.url)}" alt="${esc(it.source || '平面圖')}" loading="lazy" decoding="async">${hasRoute ? renderRouteOverlay(it.route) : ''}${pins.map(renderPinHtml).join('')}</div></div>
+        <figcaption><span>${ICON('map')}${esc(it.source || '平面圖')}${hasRoute ? '<em class="route-pill">已畫路徑</em>' : ''}</span><span class="zoom-hint">${ICON('search')}點擊放大</span></figcaption>
       </figure>`;
     }).join('')}</div>`;
   }
@@ -307,8 +327,9 @@ window.APP_UI = (() => {
       <div class="fstack-stage" style="height:${stageH}px">
         <div class="fstack-tower" style="--cnt:${stack.floors.length}">
           ${stack.floors.map((f, i) => `
-            <button type="button" class="fstack-plate${i === act ? ' is-active' : ''}${i > act ? ' is-above' : ''}${i === entry && act !== entry ? ' is-entry' : ''}" data-i="${i}" data-url="${esc(f.url)}" data-cap="${esc(f.source)}" style="--i:${i}" title="${esc(f.source)}">
+            <button type="button" class="fstack-plate${i === act ? ' is-active' : ''}${i > act ? ' is-above' : ''}${i === entry && act !== entry ? ' is-entry' : ''}" data-i="${i}" data-url="${esc(f.url)}" data-cap="${esc(f.source)}"${f.route ? ` data-route="${esc(JSON.stringify(f.route))}"` : ''} style="--i:${i}" title="${esc(f.source)}">
               <img src="${esc(f.url)}" alt="${esc(f.source)}" loading="lazy" decoding="async">
+              ${f.route ? renderRouteOverlay(f.route, true) : ''}
               <span class="fstack-badge">${esc(f.floor)}${i === entry && act !== entry ? ' 入口' : i === act && showPath ? ' 目標' : ''}</span>
             </button>`).join('')}
         </div>
@@ -345,14 +366,19 @@ window.APP_UI = (() => {
       plates.forEach((p, i) => p.onclick = () => {
         haptic(8);
         if (i === act || card.classList.contains('is-flat')) {
-          openLightbox(p.dataset.url, p.dataset.cap, []);
+          let rt = null;
+          if (p.dataset.route) { try { rt = JSON.parse(p.dataset.route); } catch {} }
+          openLightbox(p.dataset.url, p.dataset.cap, [], rt);
         } else {
           select(i);
         }
       });
       if (zoomBtn) zoomBtn.onclick = () => {
         const p = plates[act];
-        if (p) openLightbox(p.dataset.url, p.dataset.cap, []);
+        if (!p) return;
+        let rt = null;
+        if (p.dataset.route) { try { rt = JSON.parse(p.dataset.route); } catch {} }
+        openLightbox(p.dataset.url, p.dataset.cap, [], rt);
       };
       if (modeBtn) modeBtn.onclick = () => {
         haptic(8);
@@ -364,9 +390,10 @@ window.APP_UI = (() => {
   function bindImageCards(root) {
     root.querySelectorAll('.ans-img-card').forEach(card => {
       card.onclick = () => {
-        let pins = [];
+        let pins = [], route = null;
         if (card.dataset.pins) { try { pins = JSON.parse(card.dataset.pins); } catch {} }
-        openLightbox(card.dataset.url, card.dataset.cap, pins);
+        if (card.dataset.route) { try { route = JSON.parse(card.dataset.route); } catch {} }
+        openLightbox(card.dataset.url, card.dataset.cap, pins, route);
       };
     });
   }

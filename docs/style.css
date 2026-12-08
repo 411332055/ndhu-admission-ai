@@ -1081,6 +1081,62 @@ html[data-theme="dark"] .cat-badge.staff { background: #192842; color: #9fc0ff; 
   inset: 0;
   pointer-events: none;
 }
+/* ── 平面圖動態發光 SVG 室內最短路徑（v39） ── */
+.route-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+.route-glow {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.92);
+  stroke-width: 7px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.route-line {
+  fill: none;
+  stroke: #0284c7;
+  stroke-width: 4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 10 7;
+  animation: routeFlow 1.15s linear infinite;
+}
+@keyframes routeFlow {
+  from { stroke-dashoffset: 34; }
+  to { stroke-dashoffset: 0; }
+}
+.route-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid #ffffff;
+  z-index: 3;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.route-dot.is-start { background: #10b981; }
+.route-dot.is-end { background: #ef4444; }
+.route-pill {
+  font-style: normal;
+  font-size: .68rem;
+  font-weight: 700;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(2, 132, 199, 0.14);
+  color: #0369a1;
+}
+html[data-theme="dark"] .route-pill {
+  background: rgba(56, 189, 248, 0.22);
+  color: #7dd3fc;
+}
 /* ── 最新校網公告彈窗卡片 ── */
 .bul-row {
   flex-direction: column;
