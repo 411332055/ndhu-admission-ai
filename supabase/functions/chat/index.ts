@@ -613,12 +613,22 @@ type FloorRoute = {
   exact?: boolean;
 };
 
-// 理工二館 1F～4F 真實走廊網格＋Dijkstra 最短路徑演算法（100% 貼合官方平面圖白色走廊、絕不穿牆）
+type SE2EntranceOpt = {
+  id: string;
+  label: string;
+  entryRoute: FloorRoute | null;
+  targetRoute: FloorRoute;
+  entryTip: string;
+  targetTip: string;
+};
+
+// 理工二館 1F～4F 真實走廊網格＋多起點 Dijkstra 最短路徑演算法（支援南／北／西／東 4 個出入口，100% 貼合官方平面圖白色走廊、絕不穿牆）
 function computeSE2ShortestPath(zone: string, roomNum: string, floorNum: string): {
   summary: string;
   entryRoute: FloorRoute | null;
   targetRoute: FloorRoute;
   roomLabel: string;
+  entrances: SE2EntranceOpt[];
 } | null {
   const fl = Number(floorNum);
   if (![1, 2, 3, 4].includes(fl)) return null;
@@ -737,63 +747,84 @@ function computeSE2ShortestPath(zone: string, roomNum: string, floorNum: string)
   else if (corridor === "M") { addEdge(doorId, `${fl}_NC`); addEdge(doorId, `${fl}_SC`); }
   else if (corridor === "E") { addEdge(doorId, `${fl}_NE`); addEdge(doorId, `${fl}_SE`); }
 
-  // Dijkstra 最短路徑演算法
-  const startId = "1_SC"; // 1F 南側主入口
-  const dist: Record<string, number> = { [startId]: 0 };
-  const prev: Record<string, string | null> = { [startId]: null };
-  const unvisited = new Set(Object.keys(nodes));
-  while (unvisited.size) {
-    let cur = "";
-    let best = Infinity;
-    for (const id of unvisited) {
-      const d = dist[id] ?? Infinity;
-      if (d < best) { best = d; cur = id; }
-    }
-    if (!cur || cur === roomId) break;
-    unvisited.delete(cur);
-    for (const e of adj[cur] ?? []) {
-      if (!unvisited.has(e.to)) continue;
-      const nd = best + e.w;
-      if (nd < (dist[e.to] ?? Infinity)) {
-        dist[e.to] = nd;
-        prev[e.to] = cur;
+  // 多起點 Dijkstra：分別從南門／北門／西門／東門 4 個出入口算出最短室內走廊路線
+  const runDijkstra = (startId: string) => {
+    const dist: Record<string, number> = { [startId]: 0 };
+    const prev: Record<string, string | null> = { [startId]: null };
+    const unvisited = new Set(Object.keys(nodes));
+    while (unvisited.size) {
+      let cur = "";
+      let best = Infinity;
+      for (const id of unvisited) {
+        const d = dist[id] ?? Infinity;
+        if (d < best) { best = d; cur = id; }
+      }
+      if (!cur || cur === roomId) break;
+      unvisited.delete(cur);
+      for (const e of adj[cur] ?? []) {
+        if (!unvisited.has(e.to)) continue;
+        const nd = best + e.w;
+        if (nd < (dist[e.to] ?? Infinity)) {
+          dist[e.to] = nd;
+          prev[e.to] = cur;
+        }
       }
     }
-  }
-
-  const fullPath: string[] = [];
-  for (let c: string | null = roomId; c; c = prev[c] ?? null) fullPath.unshift(c);
-  if (fullPath[0] !== startId) return null;
+    const path: string[] = [];
+    for (let c: string | null = roomId; c; c = prev[c] ?? null) path.unshift(c);
+    return path[0] === startId ? path : null;
+  };
 
   const toPts = (ids: string[]) => ids.map((id) => ({ x: Math.round(nodes[id].x * 10) / 10, y: Math.round(nodes[id].y * 10) / 10 }));
   const roomLabel = `${z}${roomNum}`;
-  if (fl === 1) {
-    return {
-      roomLabel,
-      entryRoute: null,
-      targetRoute: { points: toPts(fullPath), startLabel: "1F 主入口", endLabel: `${roomLabel}`, exact: true },
-      summary: `- **真實走廊最短路徑（已繪製於下方 1F 平面圖）**：從 **1F 南側主入口** 進入，沿標示的綠色→紅色動態走廊路徑即可直達 **${roomLabel}**（全程貼合走廊、不穿牆）。`,
-    };
+  const gateDefs: { id: string; label: string; short: string; startId: string; outer: { x: number; y: number } }[] = [
+    { id: "south", label: "南門（理工大道）", short: "1F 南側主入口", startId: "1_SC", outer: { x: 36.5, y: 86.0 } },
+    { id: "north", label: "北門（宿舍／單車道）", short: "1F 北側入口", startId: "1_NC", outer: { x: 36.5, y: 12.0 } },
+    { id: "west", label: "西門（圖書館／管院）", short: "1F 西側入口", startId: "1_NW", outer: { x: 4.0, y: 18.2 } },
+    { id: "east", label: "東門（停車場／迎曦）", short: "1F 東側入口", startId: "1_NE", outer: { x: 96.0, y: 18.2 } },
+  ];
+
+  const entrances: SE2EntranceOpt[] = [];
+  for (const g of gateDefs) {
+    const fullPath = runDijkstra(g.startId);
+    if (!fullPath) continue;
+    if (fl === 1) {
+      const pts = [g.outer, ...toPts(fullPath)];
+      entrances.push({
+        id: g.id,
+        label: g.label,
+        entryRoute: null,
+        targetRoute: { points: pts, startLabel: g.short, endLabel: roomLabel, exact: true },
+        entryTip: "",
+        targetTip: `從 ${g.short} 進入後，沿圖上綠色起點 → 藍色箭頭線即可直達 ${roomLabel}（100% 貼合走廊）。`,
+      });
+    } else {
+      const f1Ids = fullPath.filter((id) => nodes[id].fl === 1);
+      const fTIds = fullPath.filter((id) => nodes[id].fl === fl);
+      const liftNode = nodes[f1Ids[f1Ids.length - 1]];
+      const liftName = liftNode?.lift || "最近樓梯／電梯";
+      const ePts = f1Ids.length >= 2 ? toPts(f1Ids) : [g.outer, ...toPts(f1Ids)];
+      entrances.push({
+        id: g.id,
+        label: g.label,
+        entryRoute: { points: ePts, startLabel: g.short, endLabel: `${liftName}（上 ${fl}F）`, exact: true },
+        targetRoute: { points: toPts(fTIds), startLabel: `${fl}F ${liftName}`, endLabel: roomLabel, exact: true },
+        entryTip: `從 ${g.short} 進入，沿圖上箭頭線前往「${liftName}」上至 ${fl} 樓。`,
+        targetTip: `上到 ${fl} 樓出「${liftName}」後，沿箭頭線即可最短抵達 ${roomLabel}（點圖可放大看門牌）。`,
+      });
+    }
   }
-  const f1Ids = fullPath.filter((id) => nodes[id].fl === 1);
-  const fTIds = fullPath.filter((id) => nodes[id].fl === fl);
-  const liftNode = nodes[f1Ids[f1Ids.length - 1]];
-  const liftName = liftNode?.lift || "最近樓梯／電梯";
+  if (!entrances.length) return null;
+  const def = entrances[0];
+  const summary = fl === 1
+    ? `- **真實走廊最短路徑（支援 4 個入口切換）**：預設從 **1F 南側主入口** 出發，也可在下方卡片直接點選「北門／西門／東門」即時重畫路線。`
+    : `- **第 1 段（1F 入口 → 上樓）**：${def.entryTip}\n- **第 2 段（${fl}F 走廊 → 教室）**：${def.targetTip}（若從其他側門進入，點下方入口鈕即可即時重算！）`;
   return {
     roomLabel,
-    entryRoute: {
-      points: f1Ids.length >= 2 ? toPts(f1Ids) : [{ x: 36.5, y: 86.0 }, ...toPts(f1Ids)],
-      startLabel: "1F 主入口",
-      endLabel: `${liftName}（上 ${fl}F）`,
-      exact: true,
-    },
-    targetRoute: {
-      points: toPts(fTIds),
-      startLabel: `${fl}F ${liftName}`,
-      endLabel: `${roomLabel}`,
-      exact: true,
-    },
-    summary: `- **第 1 段（1F 入口 → 上樓）**：從 **1F 南側主入口** 進入，沿下方 1F 平面圖動態路徑前往 **${liftName}** 上至 **${fl} 樓**。\n- **第 2 段（${fl}F 走廊 → 教室）**：抵達 **${fl} 樓** 出梯口後，沿下方 ${fl}F 平面圖動態走廊線即可最短抵達 **${roomLabel}**（Dijkstra 真實走廊演算法，100% 貼合走廊）。`,
+    entryRoute: def.entryRoute,
+    targetRoute: def.targetRoute,
+    summary,
+    entrances,
   };
 }
 
@@ -1293,6 +1324,7 @@ async function chat(
         gmap,
         defaultStep: navSteps.length - 1,
         steps: navSteps,
+        ...(se2?.entrances?.length ? { entrances: se2.entrances } : {}),
       } : null;
 
       const lines = [

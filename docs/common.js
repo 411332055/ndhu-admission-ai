@@ -286,7 +286,8 @@ window.APP_UI = (() => {
     const embedUrl = guide.gmap?.query
       ? `https://maps.google.com/maps?q=${encodeURIComponent(guide.gmap.query)}&t=&z=17&ie=UTF8&iwloc=&output=embed`
       : '';
-    return `<div class="nav-guide-card" data-step="${def}">
+    const gates = Array.isArray(guide.entrances) && guide.entrances.length >= 2 ? guide.entrances : null;
+    return `<div class="nav-guide-card" data-step="${def}"${gates ? ` data-entrances="${esc(JSON.stringify(gates))}"` : ''}>
       <div class="nav-guide-head">
         <div class="nav-guide-title">
           <b>${ICON('map')}${esc(guide.title || '教室導航')}</b>
@@ -297,6 +298,8 @@ window.APP_UI = (() => {
       <div class="nav-steps" role="tablist">${guide.steps.map((s, i) =>
         `<button type="button" class="nav-step-btn${i === def ? ' on' : ''}" data-i="${i}">${esc(s.tag)}</button>`).join('')}
       </div>
+      ${gates ? `<div class="nav-gates" role="group" aria-label="選擇教學樓入口"><span class="nav-gates-lbl">入口：</span>${gates.map((g, i) =>
+        `<button type="button" class="nav-gate-btn${i === 0 ? ' on' : ''}" data-g="${i}">${esc(g.label)}</button>`).join('')}</div>` : ''}
       <div class="nav-panels">${guide.steps.map((s, i) => {
         const pins = s.pin ? [s.pin] : [];
         const hasRoute = s.route && Array.isArray(s.route.points) && s.route.points.length >= 2;
@@ -332,6 +335,38 @@ window.APP_UI = (() => {
         panels.forEach((p, i) => p.classList.toggle('on', i === idx));
       };
       btns.forEach((b, i) => b.onclick = () => { haptic(8); show(i); });
+      // 多出入口即時切換：點選南門／北門／西門／東門，立即重畫 1F 與目標樓層的 Dijkstra 最短路徑
+      if (card.dataset.entrances) {
+        let gates = [];
+        try { gates = JSON.parse(card.dataset.entrances); } catch {}
+        const gateBtns = [...card.querySelectorAll('.nav-gate-btn')];
+        const updatePanelRoute = (panel, route, tipText) => {
+          if (!panel || !route) return;
+          const cv = panel.querySelector('.nav-canvas');
+          const stage = panel.querySelector('.pin-stage');
+          const img = stage?.querySelector('img');
+          if (cv) cv.dataset.route = JSON.stringify(route);
+          if (stage && img) {
+            [...stage.children].forEach(ch => { if (ch !== img) ch.remove(); });
+            stage.insertAdjacentHTML('beforeend', renderRouteOverlay(route));
+          }
+          const tipSpan = panel.querySelector('.nav-tip span');
+          if (tipSpan && tipText) tipSpan.textContent = tipText;
+        };
+        gateBtns.forEach((gb, gi) => gb.onclick = () => {
+          const opt = gates[gi];
+          if (!opt) return;
+          haptic(8);
+          gateBtns.forEach((x, xi) => x.classList.toggle('on', xi === gi));
+          if (opt.entryRoute && panels.length >= 3) {
+            updatePanelRoute(panels[1], opt.entryRoute, opt.entryTip);
+            updatePanelRoute(panels[2], opt.targetRoute, opt.targetTip);
+          } else {
+            updatePanelRoute(panels[panels.length - 1], opt.targetRoute, opt.targetTip);
+          }
+          toast(`已切換為「${opt.label}」最短路線`);
+        });
+      }
       const openCur = () => {
         const cv = panels[cur]?.querySelector('.nav-canvas');
         if (!cv) return;
