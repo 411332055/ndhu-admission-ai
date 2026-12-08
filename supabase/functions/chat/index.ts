@@ -608,6 +608,7 @@ function buildFloorStack(
   buildingName: string,
   maps: { source: string; image_url: string }[],
   activeFloorNum = "",
+  targetRoom = "",
 ) {
   const zhNum: Record<string, number> = { "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6 };
   const items = maps.map((m, idx) => {
@@ -633,42 +634,60 @@ function buildFloorStack(
     const found = items.findIndex((x) => x.floor === target);
     if (found >= 0) activeIdx = found;
   }
+  const entryIdx = items.findIndex((x) => x.floor === "1F");
   return {
     building: buildingName,
     activeIdx,
+    entryIdx: entryIdx >= 0 ? entryIdx : 0,
+    targetRoom: targetRoom || "",
     floors: items.map(({ floor, source, url }) => ({ floor, source, url })),
   };
 }
 
-// 方案 A：讓 Gemini Vision 檢視官方樓層平面圖，精準指出教室在圖上的方位與鄰近地標（看不清就回空字串，絕不亂猜）
+// 方案 A：讓 Gemini Vision 檢視「1F 入口平面圖＋目標樓層平面圖」，規劃從教學樓入口到指定樓層教室的最短室內步行路徑（看不清就回空字串，絕不亂猜）
 async function locateRoomOnFloorplan(
   buildingName: string,
   codeLabel: string,
   roomNum: string,
-  maps: { source: string; image_url: string }[],
+  floorZh: string,
+  targetMaps: { source: string; image_url: string }[],
+  entryMap?: { source: string; image_url: string } | null,
 ) {
   try {
     const parts: any[] = [];
-    for (const m of maps.slice(0, 2)) {
-      if (!isSafePublicUrl(m.image_url)) continue;
-      const r = await fetch(m.image_url, { headers: { "User-Agent": "Mozilla/5.0 (NDHU-KM-course-project)" }, signal: AbortSignal.timeout(7000) });
+    const queue: { tag: string; url: string }[] = [];
+    if (entryMap && !targetMaps.some((m) => m.image_url === entryMap.image_url)) {
+      queue.push({ tag: `1 樓入口平面圖（${entryMap.source}）`, url: entryMap.image_url });
+    }
+    for (const m of targetMaps.slice(0, queue.length ? 1 : 2)) {
+      queue.push({ tag: `目標樓層平面圖（${m.source}）`, url: m.image_url });
+    }
+    for (const qItem of queue) {
+      if (!isSafePublicUrl(qItem.url)) continue;
+      const r = await fetch(qItem.url, { headers: { "User-Agent": "Mozilla/5.0 (NDHU-KM-course-project)" }, signal: AbortSignal.timeout(7000) });
       if (!r.ok) continue;
       const buf = new Uint8Array(await r.arrayBuffer());
       if (buf.length < 200 || buf.length > 4 * 1024 * 1024) continue;
       const ct = (r.headers.get("content-type") ?? "").toLowerCase();
-      const mime = ct.startsWith("image/") ? ct.split(";")[0] : /\.png($|\?)/i.test(m.image_url) ? "image/png" : "image/jpeg";
+      const mime = ct.startsWith("image/") ? ct.split(";")[0] : /\.png($|\?)/i.test(qItem.url) ? "image/png" : "image/jpeg";
+      parts.push({ text: `【${qItem.tag}】` });
       parts.push({ inlineData: { mimeType: mime, data: toBase64(buf) } });
     }
     if (!parts.length) return "";
+    const hasEntry = queue.length >= 2;
     parts.push({
-      text: `你是國立東華大學校園導覽員。請仔細檢視附上的「${buildingName}」官方平面圖，尋找教室「${codeLabel}」（或編號「${roomNum}」）。\n` +
+      text: `你是國立東華大學校園室內導航員。請仔細檢視附上的「${buildingName}」官方平面圖，規劃從「教學樓入口」到「${floorZh || ""}教室 ${codeLabel}（或編號 ${roomNum}）」的最短室內步行路徑。\n` +
         `規則：\n` +
-        `1. 只有在圖片上確實清楚看到該教室編號時，才用 2 句精簡繁體中文回答：(a) 在平面圖的哪個方位（例如左上方、右側走廊、靠中庭）；(b) 旁邊緊鄰的明顯地標（例如樓梯、電梯、廁所或相鄰教室編號）。\n` +
-        `2. 如果圖片上沒有該編號，或字跡太小無法 100% 確認，請只輸出 NOT_FOUND，絕對不要猜測或編造。`,
+        `1. 只有在目標樓層平面圖上確實清楚看到教室「${codeLabel}」或「${roomNum}」時，才用 2～3 條精簡繁體中文條列回答：\n` +
+        (hasEntry
+          ? `   - **從 1 樓入口上樓**：說明從 1 樓入口進入後，往哪一側找距離目標教室最近的樓梯或電梯上到 ${floorZh || "目標樓層"}。\n`
+          : `   - **抵達該樓層後方向**：說明從該樓層主樓梯／電梯出來後的步行方向（例如左轉／右轉／靠中庭走廊）。\n`) +
+        `   - **最短抵達教室**：指出教室在平面圖的方位與緊鄰地標（相鄰教室編號、樓梯、電梯或廁所）。\n` +
+        `2. 如果圖片上找不到該教室編號，或字跡太小無法 100% 確認，請只輸出 NOT_FOUND，絕對不要猜測或編造任何路線。`,
     });
     const out = await gemini(`models/${GEMINI_MODEL}:generateContent`, {
       contents: [{ role: "user", parts }],
-      generationConfig: { temperature: 0, maxOutputTokens: 200 },
+      generationConfig: { temperature: 0, maxOutputTokens: 280 },
     });
     const txt = (out?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? "").join("") ?? "").trim();
     if (!txt || /NOT_FOUND/i.test(txt) || txt.length < 10) return "";
@@ -800,6 +819,16 @@ async function chat(
   if (SENSITIVE.test(question)) {
     await sb.from("chat_logs").insert({ question: imgPart ? `[圖片] ${question}` : question, answer: BLOCKED_ANSWER, sources: [], answered: false, status: "blocked", role, resolved: true });
     return json({ answer: BLOCKED_ANSWER, sources: [], internal: [], top_score: null });
+  }
+  if (!imgPart && /^(你(可以|能|會)(做|幫|提供)什麼|你(有|是)什麼功能|自我介紹|功能介紹|怎麼用|使用說明)[？?！!。]*$/.test(question)) {
+    const intro = [
+      "你好！我是 **東華大學入學行政 AI 助理**，依據東華官方入學與教務知識庫回答問題：",
+      "- **報到註冊與學費補助**：網路報到、繳費單下載、就學貸款、學雜費減免、獎學金與兵役體檢。",
+      "- **選課、學業與請假**：初選／加退選規則、轉系、學分抵免、學生請假規則與 115 學年度行事曆。",
+      "- **校園導航與找教室**：輸入教室代碼（如 `理二305`、`管D203`）或兩點路線（如 `從迎曦莊到理工二館怎麼走`），提供 **Google Maps 步行導航 ＋ 2.5D 立體樓層 ＋ 大樓入口到教室最短路徑**。",
+      "- **最新校網公告與截圖問答**：每日自動同步東華公告，也可直接貼上通知截圖或用語音發問！",
+    ].join("\n");
+    return json({ answer: intro, sources: [], internal: [], top_score: 1 });
   }
 
   const hist = Array.isArray(history) ? history : [];
@@ -965,27 +994,28 @@ async function chat(
       const exact = bMaps.filter((r: any) => r.source.includes(`${flZh}樓`));
       if (exact.length) bMaps = exact;
     }
-    const stack = allBMaps.length >= 2 ? buildFloorStack(roomInfo.building.pin.label, allBMaps, roomInfo.floorNum) : null;
+    const codeLabel = `${roomInfo.zone}${roomInfo.roomNum}`.trim();
+    const stack = allBMaps.length >= 2 ? buildFloorStack(roomInfo.building.pin.label, allBMaps, roomInfo.floorNum, codeLabel) : null;
+    const entryMap = allBMaps.find((r: any) => /一樓|1樓|1F/i.test(r.source)) ?? null;
     const campusMap = uniq.find((r: any) => /校園導覽平面圖/.test(r.source));
     const chosen = [...bMaps.slice(0, 4), ...(campusMap ? [campusMap] : [])];
     if (chosen.length) {
-      const codeLabel = `${roomInfo.zone}${roomInfo.roomNum}`.trim();
-      // 方案 A：有具體教室編號且有樓層圖時，請 Gemini Vision 直接看官方樓層圖指出精準方位與鄰近地標（看不清就回 NOT_FOUND 不亂猜）
+      // 方案 A：有具體教室編號且有樓層圖時，請 Gemini Vision 對照 1F 入口圖＋目標樓層圖，規劃從教學樓入口到指定樓層教室的最短路徑（看不清就回 NOT_FOUND 不亂猜）
       let visionHint = "";
       if (codeLabel && bMaps.length) {
-        visionHint = await locateRoomOnFloorplan(roomInfo.building.name, codeLabel, roomInfo.roomNum, bMaps.slice(0, 2));
+        visionHint = await locateRoomOnFloorplan(roomInfo.building.name, codeLabel, roomInfo.roomNum, roomInfo.floorZh, bMaps.slice(0, 2), entryMap);
       }
       const gmapQuery = `國立東華大學 ${roomInfo.building.pin.label}`;
       const gpsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(gmapQuery)}&travelmode=walking`;
       const gmap = { label: roomInfo.building.pin.label, query: gmapQuery, navUrl: gpsUrl };
       const lines = [
         `這間教室位於 **${roomInfo.building.name}**${roomInfo.zone ? `（**${roomInfo.zone} 區／${roomInfo.zone} 棟**）` : ""}${roomInfo.floorZh ? `的 **${roomInfo.floorZh}**` : ""}${codeLabel ? `（教室編號：**${codeLabel}**）` : ""}！`,
-        visionHint ? `\n**精準位置指引（AI 實景判讀平面圖）：**\n${visionHint}` : "",
+        visionHint ? `\n**教學樓入口 → 教室最短室內路徑（AI 實景判讀平面圖）：**\n${visionHint}` : "",
         "",
         "**怎麼找最快：**",
-        `- **第 1 步（Google Maps GPS 導航到大樓）**：[開啟 Google Maps 步行導航（從我目前位置 → ${roomInfo.building.pin.label}）](${gpsUrl})，也可直接看下方全校地圖閃爍紅點。`,
-        `- **第 2 步（看樓層與區域）**：${roomInfo.floorZh ? `東華教室編號的第一碼代表樓層（${codeLabel || roomInfo.floorNum} → **${roomInfo.floorZh}**）。` : ""}${roomInfo.building.tip}`,
-        bMaps.length ? "- **第 3 步（2.5D 立體樓層與放大對照）**：可在下方 2.5D 立體樓層切換不同樓層，或點開 2D 平面圖雙指放大看詳細門牌。" : "",
+        `- **第 1 步（Google Maps 導航到大樓入口）**：[開啟 Google Maps 步行導航（從我目前位置 → ${roomInfo.building.pin.label}）](${gpsUrl})，也可看下方全校地圖閃爍紅點。`,
+        `- **第 2 步（入口上樓到指定樓層）**：${roomInfo.floorZh ? `東華教室編號第一碼代表樓層（${codeLabel || roomInfo.floorNum} → **${roomInfo.floorZh}**），從 1F 主入口進入後往最近樓梯／電梯上樓。` : ""}${roomInfo.building.tip}`,
+        bMaps.length ? "- **第 3 步（2.5D 立體樓層與放大對照）**：可在下方 2.5D 立體樓層切換 **1F 入口** 與 **目標樓層**，或點開 2D 平面圖雙指放大看詳細門牌。" : "",
       ].filter(Boolean).join("\n");
       const mapSources = chosen.map((x: any) => x.source);
       const mapImages = chosen.map((x: any) => ({

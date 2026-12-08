@@ -285,21 +285,31 @@ window.APP_UI = (() => {
   function renderFloorStack(stack) {
     if (!stack || !Array.isArray(stack.floors) || stack.floors.length < 2) return '';
     const act = Math.max(0, Math.min(stack.floors.length - 1, Number(stack.activeIdx || 0)));
+    const entry = Math.max(0, Math.min(stack.floors.length - 1, Number(stack.entryIdx ?? 0)));
+    const showPath = act !== entry || !!stack.targetRoom;
+    const entryFl = stack.floors[entry]?.floor || '1F';
+    const actFl = stack.floors[act]?.floor || '';
     const stageH = Math.min(340, 195 + stack.floors.length * 28);
-    return `<div class="fstack-card" data-act="${act}">
+    return `<div class="fstack-card" data-act="${act}" data-entry="${entry}">
       <div class="fstack-head">
         <span>${ICON('map')}${esc(stack.building)}・2.5D 立體樓層</span>
         <button type="button" class="fstack-mode" title="切換 2.5D 立體／2D 平面視角">2D 展開</button>
       </div>
+      ${showPath ? `<div class="fstack-path">
+        <span class="fstack-path-lbl">${ICON('arrow-right')}室內最短動線：</span>
+        <button type="button" class="fstack-step is-entry" data-jump="${entry}">${esc(entryFl)} 入口</button>
+        <span class="fstack-arrow">→ 樓梯／電梯 →</span>
+        <button type="button" class="fstack-step is-target" data-jump="${act}">${esc(actFl)}${stack.targetRoom ? ' ' + esc(stack.targetRoom) : ' 目標'}</button>
+      </div>` : ''}
       <div class="fstack-tabs" role="tablist">${stack.floors.map((f, i) =>
-        `<button type="button" class="fstack-tab${i === act ? ' on' : ''}" data-i="${i}">${esc(f.floor)}</button>`).join('')}
+        `<button type="button" class="fstack-tab${i === act ? ' on' : ''}" data-i="${i}">${esc(f.floor)}${i === entry && act !== entry ? ' 入口' : ''}</button>`).join('')}
       </div>
       <div class="fstack-stage" style="height:${stageH}px">
         <div class="fstack-tower" style="--cnt:${stack.floors.length}">
           ${stack.floors.map((f, i) => `
-            <button type="button" class="fstack-plate${i === act ? ' is-active' : ''}${i > act ? ' is-above' : ''}" data-i="${i}" data-url="${esc(f.url)}" data-cap="${esc(f.source)}" style="--i:${i}" title="${esc(f.source)}">
+            <button type="button" class="fstack-plate${i === act ? ' is-active' : ''}${i > act ? ' is-above' : ''}${i === entry && act !== entry ? ' is-entry' : ''}" data-i="${i}" data-url="${esc(f.url)}" data-cap="${esc(f.source)}" style="--i:${i}" title="${esc(f.source)}">
               <img src="${esc(f.url)}" alt="${esc(f.source)}" loading="lazy" decoding="async">
-              <span class="fstack-badge">${esc(f.floor)}</span>
+              <span class="fstack-badge">${esc(f.floor)}${i === entry && act !== entry ? ' 入口' : i === act && showPath ? ' 目標' : ''}</span>
             </button>`).join('')}
         </div>
       </div>
@@ -328,6 +338,10 @@ window.APP_UI = (() => {
         if (curEl && plates[idx]) curEl.textContent = plates[idx].dataset.cap || '';
       };
       tabs.forEach((t, i) => t.onclick = () => { haptic(8); select(i); });
+      card.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => {
+        haptic(8);
+        select(Number(b.dataset.jump || 0));
+      });
       plates.forEach((p, i) => p.onclick = () => {
         haptic(8);
         if (i === act || card.classList.contains('is-flat')) {
@@ -455,6 +469,34 @@ window.APP_UI = (() => {
         const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
         try { localStorage.setItem('ndhu_theme', next); } catch {}
         apply(next);
+      };
+    }
+  }
+  // 字體大小切換（標準 16px / 大字 18px / 特大 20px），同步三頁並記在瀏覽器，方便老師與長輩閱讀
+  const FONT_MODES = [['md', '標準'], ['lg', '大字'], ['xl', '特大']];
+  function setFontSize(mode, silent = false) {
+    const m = FONT_MODES.some(([k]) => k === mode) ? mode : 'md';
+    document.documentElement.dataset.font = m;
+    try { localStorage.setItem('ndhu_font', m); } catch {}
+    const label = FONT_MODES.find(([k]) => k === m)?.[1] || '標準';
+    document.querySelectorAll('[data-font-btn]').forEach(b => {
+      const sp = b.querySelector('span');
+      if (sp) sp.textContent = m === 'md' ? '字級' : label;
+      b.title = `目前字體：${label}（點擊切換標準／大字／特大）`;
+    });
+    document.querySelectorAll('[data-font-opt]').forEach(b => b.classList.toggle('on', b.dataset.fontOpt === m));
+    if (!silent) { haptic(8); toast(`字體已切換為「${label}」`); }
+  }
+  function initFontSize(btn) {
+    let saved = 'md';
+    try { saved = localStorage.getItem('ndhu_font') || 'md'; } catch {}
+    if (btn) btn.setAttribute('data-font-btn', '1');
+    setFontSize(saved, true);
+    if (btn) {
+      btn.onclick = () => {
+        const cur = document.documentElement.dataset.font || 'md';
+        const idx = FONT_MODES.findIndex(([k]) => k === cur);
+        setFontSize(FONT_MODES[(idx + 1) % FONT_MODES.length][0]);
       };
     }
   }
@@ -776,6 +818,12 @@ window.APP_UI = (() => {
               <span class="sheet-arrow">›</span>
             </button>
           </div>
+          <p class="sheet-sub topic-group">${ICON('sliders')}<b>閱讀字體大小</b></p>
+          <div class="font-seg" role="group" aria-label="字體大小切換">
+            <button type="button" data-font-opt="md">標準</button>
+            <button type="button" data-font-opt="lg">大字</button>
+            <button type="button" data-font-opt="xl">特大</button>
+          </div>
           <p class="sheet-sub topic-group">${ICON('person')}<b>分享與切換</b></p>
           <div class="sheet-list">
             <button type="button" class="sheet-row sheet-btn" data-act="qr">
@@ -794,6 +842,8 @@ window.APP_UI = (() => {
         m.hidden = true;
         actions[b.dataset.act]?.();
       });
+      m.querySelectorAll('[data-font-opt]').forEach(b => b.onclick = () => setFontSize(b.dataset.fontOpt));
+      setFontSize(document.documentElement.dataset.font || 'md', true);
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) m.hidden = true; });
       document.body.appendChild(m);
     }
@@ -1367,5 +1417,5 @@ window.APP_UI = (() => {
     window.visualViewport.addEventListener('resize', syncKb);
     window.visualViewport.addEventListener('scroll', syncKb);
   }
-  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, renderFloorStack, bindFloorStack, bindImageCards, bindVoice, suggestFollowups, initTheme, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines, haptic, toast, initScrollBottomBtn, bindInputUX };
+  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, renderFloorStack, bindFloorStack, bindImageCards, bindVoice, suggestFollowups, initTheme, initFontSize, setFontSize, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines, haptic, toast, initScrollBottomBtn, bindInputUX };
 })();

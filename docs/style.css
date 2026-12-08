@@ -1512,6 +1512,96 @@ button, a { -webkit-tap-highlight-color: transparent; }
   cursor: pointer;
 }
 .fstack-zoom:hover { filter: brightness(0.95); }
+/* ── 2.5D 室內最短動線（1F 入口 → 樓梯／電梯 → 目標樓層） ── */
+.fstack-path {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 7px 12px;
+  font-size: .78rem;
+  background: var(--green-tint);
+  border-bottom: 1px solid var(--line);
+}
+.fstack-path-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: var(--green-dark);
+}
+.fstack-arrow { color: var(--muted); font-size: .74rem; font-weight: 600; }
+.fstack-step {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font: inherit;
+  font-size: .76rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--card);
+  color: var(--text);
+}
+.fstack-step.is-entry {
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+}
+html[data-theme="dark"] .fstack-step.is-entry { color: #6ee7b7; }
+.fstack-step.is-target {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--green-light), var(--green));
+  color: #ffffff;
+}
+.fstack-plate.is-entry .fstack-badge {
+  background: #059669;
+  border-color: #ffffff;
+}
+
+/* ── 字體大小切換（標準 16px / 大字 18px / 特大 20px）＋ PC／手機閱讀比例精修（v38） ── */
+html[data-font="lg"] { font-size: 18px; }
+html[data-font="xl"] { font-size: 20px; }
+.font-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+.font-seg button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 600;
+  padding: 8px 6px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all .16s ease;
+}
+.font-seg button.on {
+  background: var(--card);
+  color: var(--green-dark);
+  box-shadow: var(--shadow-sm);
+}
+@media (min-width: 900px) {
+  main { max-width: 880px; }
+  form.ask { max-width: 860px; }
+  .bubble { font-size: 1.02rem; line-height: 1.72; }
+  .chips { max-width: 600px; }
+  .cat-tabs { max-width: 640px; margin-left: auto; margin-right: auto; }
+}
+@media (max-width: 640px) {
+  html[data-font="lg"] header .links .nav-btn,
+  html[data-font="xl"] header .links .nav-btn {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+}
 @keyframes mapPinPulse {
   0% { transform: translate(-50%, -50%) scale(0.55); opacity: 0.95; }
   75% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
