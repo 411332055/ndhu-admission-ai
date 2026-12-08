@@ -572,16 +572,3 @@ end;
 $$;
 revoke execute on function public.db_optimize() from public, anon, authenticated;
 grant execute on function public.db_optimize() to service_role;
-
--- ===== 12/8 最新校網公告 Gmail 訂閱推播 =====
-create table if not exists public.bulletin_subscribers (
-  id bigserial primary key,
-  email text not null unique,
-  token text not null,
-  active boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-create index if not exists bulletin_subscribers_active_idx
-  on public.bulletin_subscribers (active) where active = true;
-alter table public.bulletin_subscribers enable row level security;

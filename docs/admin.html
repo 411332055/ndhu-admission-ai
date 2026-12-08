@@ -11,12 +11,12 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d9e'/%3E%3Cstop offset='1' stop-color='%23ffad5c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=43">
+<link rel="stylesheet" href="style.css?v=44">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
 <body>
-<script src="icons.js?v=43"></script>
+<script src="icons.js?v=44"></script>
 <div class="app">
   <header>
     <div class="brand">
@@ -138,10 +138,6 @@
         <div class="status" id="bulSummary" style="flex:1;margin:0">尚未執行巡邏</div>
         <button class="ghost" id="runBulletinBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> 立即巡邏校網</button>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)">
-        <div class="status" id="subSummary" style="flex:1;margin:0">載入 Gmail 訂閱名單中…</div>
-        <button class="primary" id="pushBulBtn" type="button" style="min-height:36px;padding:0 14px;font-size:.84rem"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg> 立即推播最新公告到 Gmail</button>
-      </div>
       <table><thead><tr><th>時間</th><th>新公告</th><th>處理結果（詳略比對）</th></tr></thead><tbody id="bulList"></tbody></table>
       <h3 class="sub-h">官網更新偵測（每週日凌晨自動檢查原始網址）</h3>
       <div class="status" id="watchSummary"></div>
@@ -155,8 +151,8 @@
   </main>
 </div>
 
-<script src="config.js?v=43"></script>
-<script src="common.js?v=43"></script>
+<script src="config.js?v=44"></script>
+<script src="common.js?v=44"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
 const $ = id => document.getElementById(id);
@@ -454,28 +450,6 @@ $('runBulletinBtn').onclick = async () => {
     btn.disabled = false;
   }
 };
-async function loadSubscribers() {
-  try {
-    const r = await api({ action: 'bulletin_subscribers' });
-    $('subSummary').textContent = `Gmail 訂閱推播：目前 ${r.activeCount} 位啟用訂閱｜寄信服務：${r.mailConfigured ? '已連線（可即時寄信）' : '尚未設定 MAIL_WEBHOOK（見 tools/gmail-push-apps-script.gs）'}`;
-  } catch (e) {
-    $('subSummary').textContent = '無法讀取訂閱人數：' + e.message;
-  }
-}
-$('pushBulBtn').onclick = async () => {
-  if (!confirm('確定要把目前最新校網公告立即推播寄送到所有已訂閱學生的 Gmail 嗎？')) return;
-  const btn = $('pushBulBtn');
-  btn.disabled = true;
-  $('subSummary').textContent = '正在推播寄送最新公告到已訂閱的 Gmail…';
-  try {
-    const r = await api({ action: 'push_bulletins' });
-    $('subSummary').textContent = `推播完成！共 ${r.subscribers} 位訂閱者，成功寄出 ${r.sent} 封。`;
-  } catch (e) {
-    $('subSummary').textContent = '推播未完成：' + e.message;
-  } finally {
-    btn.disabled = false;
-  }
-};
 function renderWatch(rows) {
   const checked = rows.filter(r => r.checked_at);
   const last = checked.map(r => r.checked_at).sort().pop();
@@ -640,7 +614,7 @@ async function login() {
     await loadSources();
     $('adminPanels').hidden = false;
     $('loginPanel').classList.remove('login-card');
-    await loadStats(); await loadNotes(); await loadSynonyms(); await loadSubscribers();
+    await loadStats(); await loadNotes(); await loadSynonyms();
     status('loginStatus', '已登入', 'ok');
   }
   catch (e) { status('loginStatus', e.message, 'err'); }
@@ -837,7 +811,7 @@ $('clearCache').onclick = async () => {
   } catch (e) { alert(e.message); }
   finally { $('clearCache').disabled = false; }
 };
-$('refresh').onclick = () => { loadSources(); loadStats(); loadNotes(); loadSynonyms(); loadSubscribers(); };
+$('refresh').onclick = () => { loadSources(); loadStats(); loadNotes(); loadSynonyms(); };
 if (KEY) login();
 </script>
 </body>
