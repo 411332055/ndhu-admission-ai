@@ -13,10 +13,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://krbrxahyebnvjnxievjb.supabase.co" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d9e'/%3E%3Cstop offset='1' stop-color='%23ffad5c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
-<script src="icons.js?v=41"></script>
+<script src="icons.js?v=42"></script>
 <div class="app">
   <header>
     <div class="brand">
@@ -34,6 +34,12 @@
       <div class="sub">選擇下方主題快速提問，或直接輸入問題／貼上截圖</div>
       <div class="cat-tabs" id="catTabs"></div>
       <div class="chips" id="welcomeChips"></div>
+      <div class="quick-highlights" id="quickHighlights">
+        <button type="button" class="qh-pill" data-q="理二C307 在哪裡？"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>教室路線：理二C307</button>
+        <button type="button" class="qh-pill" data-q="企管系辦公室在哪裡？"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>企管系辦（管A205）</button>
+        <button type="button" class="qh-pill" data-q="從迎曦莊到理工二館怎麼走？"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg>迎曦莊 → 理工二館</button>
+        <button type="button" class="qh-pill" data-act="bul"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>最新校網公告</button>
+      </div>
       <button type="button" class="topics-all" id="topicsAll"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>瀏覽全部新生主題</button>
     </div>
   </main>
@@ -49,8 +55,8 @@
   <footer>AI 回答僅供參考，正式規定請以東華大學官方公告為準。</footer>
 </div>
 
-<script src="config.js?v=41"></script>
-<script src="common.js?v=41"></script>
+<script src="config.js?v=42"></script>
+<script src="common.js?v=42"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
 const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, renderFloorStack, bindFloorStack, renderNavGuide, bindNavGuide, bindImageCards, bindVoice, suggestFollowups, initTheme, initFontSize, openQrModal, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, haptic, toast, initScrollBottomBtn, bindInputUX } = window.APP_UI;
@@ -289,6 +295,11 @@ function bindChips() {
   show(TOPIC_GROUPS[0]);
   const all = chat.querySelector('#topicsAll');
   if (all) all.addEventListener('click', () => openTopicsModal(text => ask(text)));
+  chat.querySelectorAll('.qh-pill').forEach(b => b.addEventListener('click', () => {
+    haptic(8);
+    if (b.dataset.act === 'bul') openBulletinsModal(URL_, text => ask(text));
+    else if (b.dataset.q) ask(b.dataset.q);
+  }));
 }
 document.getElementById('newChat').addEventListener('click', e => {
   e.preventDefault();

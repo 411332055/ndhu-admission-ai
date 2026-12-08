@@ -1826,6 +1826,35 @@ html[data-font="xl"] { font-size: 20px; }
     padding: 0 8px;
   }
 }
+/* ── 首頁特色體驗快捷列與特大字表格防跑版（v42） ── */
+.quick-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 600px;
+  margin: 14px auto 0;
+}
+.qh-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--green-dark);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform .15s ease, border-color .15s ease, background .15s ease;
+}
+.qh-pill:hover { border-color: var(--green); background: var(--green-tint); transform: translateY(-1px); }
+.qh-pill:active { transform: scale(0.96); }
+.panel { overflow-x: auto; }
+html[data-font="xl"] table { font-size: .82rem; }
 @keyframes mapPinPulse {
   0% { transform: translate(-50%, -50%) scale(0.55); opacity: 0.95; }
   75% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }

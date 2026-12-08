@@ -494,7 +494,7 @@ const CLASSROOM_BUILDINGS: { name: string; alias: RegExp; mapRe: RegExp | null; 
   { name: "圖資大樓 A 棟（圖書館）", alias: /圖資\s*A|圖書館/, mapRe: /圖書館/, pin: { x: 42.2, y: 62.0, label: "圖書館" }, tip: "圖資大樓 A 棟為圖書館，共有 1～6 樓。" },
   { name: "圖資大樓 B 棟（資訊中心）", alias: /圖資\s*B|資訊中心|電算中心/, mapRe: /資訊中心/, pin: { x: 42.2, y: 58.5, label: "資訊中心" }, tip: "圖資大樓 B 棟為資訊中心（電腦教室與行政辦公室），共有 1～3 樓。" },
   { name: "行政大樓", alias: /行政大樓|(?<![A-Za-z\u4e00-\u9fff])行政(?=\s*[1-6]\d{2})/, mapRe: /行政大樓/, pin: { x: 42.5, y: 78.0, label: "行政大樓" }, tip: "行政大樓包含教務處（4～5 樓）、總務處、學務處等單位。" },
-  { name: "花師教育學院", alias: /花師教育學院|花師|教育學院|(?<![A-Za-z\u4e00-\u9fff])教(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, pin: { x: 31.3, y: 60.0, label: "花師教育學院" }, tip: "目前資料庫尚未收錄花師教育學院室內樓層圖，請先參考下方全校地圖上的紅點定位找到花師教育學院位置。" },
+  { name: "花師教育學院", alias: /花師教育學院|花師|師範|教育學院|(?<![A-Za-z\u4e00-\u9fff])教(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, pin: { x: 31.3, y: 60.0, label: "花師教育學院" }, tip: "目前資料庫尚未收錄花師教育學院室內樓層圖，請先參考下方全校地圖上的紅點定位找到花師教育學院位置。" },
   { name: "原住民民族學院", alias: /原住民民族學院|原民院|民階梯|(?<![A-Za-z\u4e00-\u9fff])民(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, pin: { x: 56.8, y: 77.0, label: "原住民民族學院" }, tip: "目前資料庫尚未收錄原民院室內樓層圖，請先參考下方全校地圖上的紅點定位找到原住民民族學院位置。" },
   { name: "環境暨海洋學院", alias: /環境暨海洋學院|環境學院|環院|(?<![A-Za-z\u4e00-\u9fff])環(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, pin: { x: 64.5, y: 81.5, label: "環境暨海洋學院" }, tip: "目前資料庫尚未收錄環境學院室內樓層圖，請先參考下方全校地圖上的紅點定位找到環境暨海洋學院位置。" },
   { name: "藝術學院", alias: /藝術學院|藝院|(?<![A-Za-z\u4e00-\u9fff])藝(?=[A-Za-z]?\s*[1-4]\d{2})/, mapRe: null, pin: { x: 36.0, y: 84.0, label: "藝術學院" }, tip: "目前資料庫尚未收錄藝術學院室內樓層圖，請先參考下方全校地圖上的紅點定位找到藝術學院位置。" },
@@ -563,6 +563,11 @@ function parseCampusRoute(question: string) {
 function parseClassroomQuery(question: string) {
   const q = String(question ?? "").trim();
   if (!q || q.length > 45 || NON_CLASSROOM_RE.test(q)) return null;
+  // 常見系辦快捷對應（直接導航到對應教學樓與真實走廊教室編號）
+  if (/企管(系)?辦公室|企管系辦/.test(q) && /在哪|哪裡|哪里|怎麼走|怎麼找|怎麼去|幾樓|位置/.test(q)) {
+    const mgmt = CLASSROOM_BUILDINGS.find((x) => x.name === "管理學院大樓");
+    if (mgmt) return { building: mgmt, zone: "A", roomNum: "205", floorNum: "2", floorZh: "二樓（2F）" };
+  }
   const b = CLASSROOM_BUILDINGS.find((x) => x.alias.test(q));
   if (!b) return null;
   // 抓教室編號（例如 D203、B105、305、B101）或明確詢問位置／樓層
@@ -1426,6 +1431,20 @@ async function chat(
       "- **最新校網公告與截圖問答**：每日自動同步東華公告，也可直接貼上通知截圖或用語音發問！",
     ].join("\n");
     return json({ answer: intro, sources: [], internal: [], top_score: 1 });
+  }
+  // 只輸入裸教室編號（例如「D132」「B203」）沒寫大樓簡稱：直接引導補上大樓簡稱，不浪費額度也不記成無資料
+  const bareRoom = !imgPart ? question.match(/^([A-Ea-e])\s*-?\s*([1-4]\d{2})[？?！!。]?$/) : null;
+  if (bareRoom) {
+    const code = `${bareRoom[1].toUpperCase()}${bareRoom[2]}`;
+    const hint = [
+      `東華有多棟教學樓都使用 **${code}** 這種編號喔！請在前面加上大樓簡稱，我就能直接幫你畫出最短走廊路線：`,
+      `- 管理學院：輸入 **\`管${code}\`**`,
+      `- 理工二館：輸入 **\`理二${code}\`**`,
+      `- 人社一館（文館）：輸入 **\`文${code}\`**`,
+      `- 人社二館（共館）：輸入 **\`共${code}\`**`,
+      `- 也可直接點頂部的「**找教室**」快速查詢各棟平面圖。`,
+    ].join("\n");
+    return json({ answer: hint, sources: [], internal: [], top_score: 1 });
   }
 
   const hist = Array.isArray(history) ? history : [];
