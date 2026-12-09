@@ -11,19 +11,19 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d9e'/%3E%3Cstop offset='1' stop-color='%23ffad5c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="style.css?v=47">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
 <body>
-<script src="icons.js?v=46"></script>
+<script src="icons.js?v=47"></script>
 <div class="app">
   <header>
     <div class="brand">
       <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span>
       <div class="brand-text"><h1>知識庫管理</h1><p>新增、更新、刪除入學行政知識；查看使用者問了什麼、哪些問題答不出來</p></div>
     </div>
-    <nav class="links" aria-label="功能"><a href="index.html" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg><span>學生端</span></a><a href="staff.html" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><span>行政人員端</span></a><button type="button" class="nav-btn link-btn" id="fontBtn" title="切換字體大小（標準／大字／特大）"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>字級</span></button><button type="button" class="nav-btn link-btn" id="themeBtn" title="切換淺色／夜色" aria-label="切換淺色／夜色"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><span>夜色</span></button><button type="button" class="nav-btn link-btn" id="logoutBtn" hidden title="登出管理後台"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg><span>登出</span></button></nav>
+    <nav class="links" aria-label="功能"><a href="index.html" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg><span>學生端</span></a><a href="staff.html" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><span>行政端</span></a><button type="button" class="nav-btn link-btn desktop-only" id="fontBtn" title="切換字體大小（標準／大字／特大）"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>字級</span></button><button type="button" class="nav-btn link-btn" id="themeBtn" title="切換淺色／夜色" aria-label="切換淺色／夜色"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><span>夜色</span></button><button type="button" class="nav-btn link-btn" id="logoutBtn" hidden title="登出管理後台"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg><span>登出</span></button></nav>
   </header>
   <main>
     <section class="panel login-card" id="loginPanel">
@@ -39,11 +39,11 @@
     <div id="adminPanels" hidden>
 
     <nav class="admin-tabs" id="adminTabs" role="tablist" aria-label="管理後台工作區">
-      <button type="button" class="admin-tab on" data-atab="dash" role="tab" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>總覽儀表板</button>
-      <button type="button" class="admin-tab" data-atab="gaps" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-puzzle"/></svg>知識缺口<span class="tab-badge" id="badgeGaps" hidden>0</span></button>
-      <button type="button" class="admin-tab" data-atab="kb" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>新增與知識庫</button>
-      <button type="button" class="admin-tab" data-atab="notes" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>經驗筆記<span class="tab-badge" id="badgeNotes" hidden>0</span></button>
-      <button type="button" class="admin-tab" data-atab="ops" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>系統與同義詞</button>
+      <button type="button" class="admin-tab on" data-atab="dash" role="tab" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg><span>總覽</span></button>
+      <button type="button" class="admin-tab" data-atab="gaps" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-puzzle"/></svg><span>缺口</span><span class="tab-badge" id="badgeGaps" hidden>0</span></button>
+      <button type="button" class="admin-tab" data-atab="kb" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>知識庫</span></button>
+      <button type="button" class="admin-tab" data-atab="notes" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg><span>筆記</span><span class="tab-badge" id="badgeNotes" hidden>0</span></button>
+      <button type="button" class="admin-tab" data-atab="ops" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg><span>系統</span></button>
     </nav>
 
     <div class="admin-pane" data-apane="dash">
@@ -170,8 +170,8 @@
   </main>
 </div>
 
-<script src="config.js?v=46"></script>
-<script src="common.js?v=46"></script>
+<script src="config.js?v=47"></script>
+<script src="common.js?v=47"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
 const $ = id => document.getElementById(id);
@@ -363,9 +363,9 @@ function renderDashboard() {
   if (bn) { bn.textContent = String(pendingNotes); bn.hidden = pendingNotes <= 0; }
   if (todo) {
     const items = [];
-    if (gapCnt > 0) items.push(`<button type="button" class="admin-todo-btn" data-jump="gaps">${ICON('puzzle')}處理 ${gapCnt} 則待補知識缺口（AI 查官網）</button>`);
-    if (pendingNotes > 0) items.push(`<button type="button" class="admin-todo-btn" data-jump="notes">${ICON('bulb')}審核 ${pendingNotes} 則待審經驗筆記</button>`);
-    items.push(`<button type="button" class="admin-todo-btn" data-jump="kb">${ICON('book')}新增／管理 ${allSources.length} 份知識來源</button>`);
+    if (gapCnt > 0) items.push(`<button type="button" class="admin-todo-btn" data-jump="gaps">${ICON('puzzle')}補 ${gapCnt} 則缺口</button>`);
+    if (pendingNotes > 0) items.push(`<button type="button" class="admin-todo-btn" data-jump="notes">${ICON('bulb')}審 ${pendingNotes} 則筆記</button>`);
+    items.push(`<button type="button" class="admin-todo-btn" data-jump="kb">${ICON('book')}管理 ${allSources.length} 份知識</button>`);
     todo.innerHTML = items.join('');
     todo.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => switchAdminTab(b.dataset.jump));
   }

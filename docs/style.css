@@ -2810,3 +2810,33 @@ form.ask button.primary.is-empty {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
+@media (max-width: 640px) {
+  .admin-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px;
+    overflow: visible;
+  }
+  .admin-tab {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 2px;
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: .72rem;
+    position: relative;
+  }
+  .admin-tab .ic { width: 16px; height: 16px; }
+  .admin-tab .tab-badge {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: .64rem;
+  }
+  .admin-todo-bar { gap: 6px; }
+  .admin-todo-btn { padding: 6px 11px; font-size: .8rem; }
+}
