@@ -2662,3 +2662,151 @@ form.ask button.primary.is-empty {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ── v46 直觀介面升級：學生端首頁情境快捷卡＋管理後台五分頁工作區 ── */
+.hero-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 760px;
+  margin: 14px auto 4px;
+}
+.hero-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 12px 13px;
+  border-radius: 16px;
+  border: 1px solid var(--pill-line);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  box-shadow: var(--shadow-sm);
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.hero-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--green);
+  box-shadow: var(--shadow-md);
+}
+.hero-card:active { transform: scale(0.98); }
+.hero-ic {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+.hero-ic .ic { margin: 0; width: 20px; height: 20px; }
+.hero-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hero-txt b { font-size: .88rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-txt span { font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 680px) {
+  .hero-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hero-card { padding: 10px 11px; gap: 8px; }
+  .hero-ic { width: 34px; height: 34px; border-radius: 10px; }
+}
+
+.admin-tabs {
+  position: sticky;
+  top: var(--header-h, 64px);
+  z-index: 8;
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--pill-line);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.admin-tabs::-webkit-scrollbar { display: none; }
+.admin-tab {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all .16s ease;
+}
+.admin-tab:hover:not(.on) {
+  background: var(--pill-bg);
+  color: var(--text);
+}
+.admin-tab.on {
+  background: var(--neon);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 14px var(--glow);
+}
+.admin-tab .ic { margin: 0; }
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 800;
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid var(--gold-line);
+}
+.admin-tab.on .tab-badge {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.tab-badge[hidden] { display: none; }
+.admin-pane[hidden] { display: none; }
+.admin-todo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.admin-todo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--pill-line);
+  background: var(--green-tint);
+  color: var(--green-dark);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease;
+}
+.admin-todo-btn:hover { border-color: var(--green); transform: translateY(-1px); }
+.tbl-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
