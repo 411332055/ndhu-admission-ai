@@ -4,3 +4,6 @@ node_modules/
 .env.*
 supabase/.temp/
 supabase/.branches/
+presentation/*.webm
+presentation/*.mp4
+presentation/_tmp_video/
