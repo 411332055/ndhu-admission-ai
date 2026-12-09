@@ -350,7 +350,7 @@ function renderDashboard() {
     <div class="kpi-card">
       <span class="kpi-label">${ICON('bolt')}今日 Gemini 用量</span>
       <span class="kpi-val">${use.generate || 0} 次</span>
-      <span class="kpi-sub">生成 ${use.generate || 0}／約 ${lim.generate}；向量 ${use.embed || 0}／${lim.embed}${warn ? '　' + ICON('alert') + '接近免費上限' : ''}</span>
+      <span class="kpi-sub">生成 ${use.generate || 0}／警戒 ${lim.generate}；向量 ${use.embed || 0}／${lim.embed}${warn ? '　' + ICON('alert') + '今日用量偏高' : ''}</span>
       <div class="kpi-bar"><span style="width:${Math.min(100, Math.round(Math.max((use.generate || 0) / lim.generate, (use.embed || 0) / lim.embed) * 100))}%"></span></div>
     </div>
     <div class="kpi-card">
@@ -617,7 +617,7 @@ function renderOps(d) {
   $('opsPanel').hidden = false;
   const use = d.usageToday || {}, lim = d.usageLimits || { embed: 1000, generate: 1500 };
   const warmTxt = d.warm ? `｜${ICON('flame')}報告快取預熱：${d.warm.ready} / ${d.warm.total} 題已就緒` : '';
-  status('opsSummary', `今天（美西時間，Gemini 額度在台灣時間下午 3–4 點重置）已用：生成 ${use.generate || 0} 次、向量 ${use.embed || 0} 次（免費上限約生成 ${lim.generate}、向量 ${lim.embed}）${warmTxt}。`);
+  status('opsSummary', `今天（美西時間）已用：生成 ${use.generate || 0} 次、向量 ${use.embed || 0} 次（每日警戒值：生成 ${lim.generate}、向量 ${lim.embed}）${warmTxt}。`);
   const runs = d.evalRuns || [];
   $('evalList').innerHTML = runs.length ? runs.map(r => `<tr><td>${fmt(r.created_at)}</td><td>${r.passed}</td><td>${r.partial}</td><td>${r.total}</td></tr>`).join('')
     : '<tr><td colspan="4" class="status">還沒有測試紀錄</td></tr>';
