@@ -389,12 +389,23 @@ async function loadStats() {
     const isGap = r.status === 'partial' || r.status === 'none' || r.helpful === false;
     const btn = !isGap || r.status === 'blocked' ? '' : r.resolved
       ? `<button class="ghost" data-undo="${r.id}">取消已補</button>`
-      : `<button class="ghost" data-fix="${r.id}">${ICON('link')}貼網址補充</button> <button class="ghost" data-res="${r.id}">已補充</button>`;
+      : `<button class="ghost" data-aidraft="${r.id}" data-q="${esc(r.question)}">${ICON('sparkle')}AI 查官網</button> <button class="ghost" data-fix="${r.id}">${ICON('link')}貼網址補充</button> <button class="ghost" data-res="${r.id}">已補充</button>`;
     const fb = r.helpful === true ? ' <span class="tag ok">' + ICON('thumb-up') + '有幫助</span>'
       : r.helpful === false ? ' <span class="tag">' + ICON('thumb-down') + '沒幫到</span>' : '';
     return `<tr><td><details><summary>${r.role === 'staff' ? '<span class="tag staff">行政</span> ' : ''}${esc(r.question)}</summary><div class="ans">${esc(r.answer || '')}</div></details></td>
       <td><span class="tag ${c}">${r.resolved && r.status !== 'blocked' ? '已補充' : t}</span>${fb}</td><td>${fmt(r.created_at)}</td><td>${btn}</td></tr>`
-      + (isGap && !r.resolved && r.status !== 'blocked' ? `<tr id="fix${r.id}" hidden><td colspan="4">
+      + (isGap && !r.resolved && r.status !== 'blocked' ? `<tr id="aid${r.id}" hidden><td colspan="4">
+        <div class="status" id="aidSt${r.id}"></div>
+        <div id="aidForm${r.id}" hidden style="margin-top:8px">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px">
+            <input type="text" id="aidSrc${r.id}" placeholder="來源名稱" style="flex:2;min-width:220px">
+            <select id="aidAud${r.id}"><option value="public">公開</option><option value="staff">內部</option></select>
+            <button class="primary" data-aidgo="${r.id}">審核通過並寫入知識庫</button>
+            <button class="ghost" data-aidclose="${r.id}">收合</button>
+          </div>
+          <textarea id="aidTxt${r.id}" rows="8" style="width:100%;font-size:16px;line-height:1.6"></textarea>
+          <div class="status" id="aidCite${r.id}" style="margin-top:6px"></div>
+        </div></td></tr><tr id="fix${r.id}" hidden><td colspan="4">
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
           <input type="text" id="fixUrl${r.id}" placeholder="官方網址（PDF、網頁或圖片）" style="flex:2;min-width:220px">
           <input type="text" id="fixName${r.id}" placeholder="來源名稱（可不填）" style="flex:1;min-width:140px">
@@ -402,6 +413,9 @@ async function loadStats() {
           <button class="primary" data-fixgo="${r.id}">匯入並標記已補充</button>
         </div><div class="status" id="fixSt${r.id}"></div></td></tr>` : '');
   }).join('') : '<tr><td colspan="4" class="status">目前沒有待補的缺口 ' + ICON('sparkle') + '</td></tr>';
+  document.querySelectorAll('[data-aidraft]').forEach(b => b.onclick = () => aiDraftGap(Number(b.dataset.aidraft), b.dataset.q, b));
+  document.querySelectorAll('[data-aidgo]').forEach(b => b.onclick = () => approveGapDraft(Number(b.dataset.aidgo), b));
+  document.querySelectorAll('[data-aidclose]').forEach(b => b.onclick = () => { $('aid' + b.dataset.aidclose).hidden = true; });
   document.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => {
     const row = $('fix' + b.dataset.fix);
     row.hidden = !row.hidden;
@@ -494,6 +508,52 @@ async function watchReimport(r, btn, stId) {
     setTimeout(() => { loadStats(); loadSources(); }, 1500);
   } catch (e) {
     status(stId, '匯入失敗：' + e.message, 'err');
+    btn.disabled = false;
+  }
+}
+
+async function aiDraftGap(id, question, btn) {
+  const row = $('aid' + id), form = $('aidForm' + id);
+  row.hidden = false;
+  form.hidden = true;
+  btn.disabled = true;
+  status('aidSt' + id, 'AI 正在搜尋東華大學官網並整理待審核草稿（約需 5～15 秒）…');
+  try {
+    const r = await api({ action: 'draft_gap', question });
+    const cites = Array.isArray(r.citations) ? r.citations : [];
+    const citeHtml = cites.length
+      ? '查到的參考來源（請點開核對）：' + cites.map(c => `<a href="${esc(c.uri)}" target="_blank" rel="noopener noreferrer">${esc(c.title)}</a>`).join(' ｜ ')
+      : '未回傳額外引用連結，請確認內文中的官方網址正確。';
+    if (!r.found) {
+      status('aidSt' + id, `東華官網查無相關正式規定：${r.reason || '建議維持留白不補資料。'}`, 'err');
+      return;
+    }
+    $('aidSrc' + id).value = r.source || '';
+    $('aidTxt' + id).value = r.content || '';
+    $('aidCite' + id).innerHTML = citeHtml;
+    form.hidden = false;
+    status('aidSt' + id, '已產出東華官網草稿！請管理員確認內容與網址無誤（可直接微調），再按「審核通過並寫入知識庫」。', 'ok');
+  } catch (e) {
+    status('aidSt' + id, '查詢失敗：' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function approveGapDraft(id, btn) {
+  const source = $('aidSrc' + id).value.trim();
+  const text = $('aidTxt' + id).value.trim();
+  const audience = $('aidAud' + id).value;
+  if (!source || !text) return status('aidSt' + id, '來源名稱與內容不能為空', 'err');
+  btn.disabled = true;
+  status('aidSt' + id, `正在切段向量化並寫入知識庫：「${source}」…`);
+  try {
+    const r = await api({ action: 'ingest', source, text, audience });
+    await api({ action: 'resolve_gap', id, resolved: true });
+    status('aidSt' + id, `已寫入知識庫「${r.source}」（${r.chunks} 段）並標記已補充，學生端立刻可查到！`, 'ok');
+    setTimeout(() => { loadStats(); loadSources(); }, 1500);
+  } catch (e) {
+    status('aidSt' + id, '寫入失敗：' + e.message, 'err');
     btn.disabled = false;
   }
 }

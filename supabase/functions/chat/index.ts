@@ -2279,6 +2279,58 @@ async function resolveGap(id: number, resolved = true) {
   return json({ ok: true });
 }
 
+// 知識缺口閉環：管理員一鍵觸發 AI 透過 Google 搜尋查詢東華官網（ndhu.edu.tw），產生「待審核補齊草稿」由人工核准後再入庫
+async function draftGap(question: string) {
+  const q = String(question ?? "").trim().slice(0, 300);
+  if (!q) return json({ error: "缺少缺口問題內容" }, 400);
+  const sys = [
+    "你是國立東華大學（NDHU）入學與教務知識庫的官方資料查證助手。",
+    "請使用 Google 搜尋查詢「國立東華大學官網（site:ndhu.edu.tw）」或主管機關官方公開資訊來回答管理員要補齊的學生問題。",
+    "嚴格規則：",
+    "1. 只採信東華大學官網（*.ndhu.edu.tw）或政府／主管機關官方網站的公開規定，嚴禁採信論壇猜測，絕不編造網址、日期、金額、學分或電話。",
+    "2. 如果東華官網查無相關正式規定（例如校內有沒有某連鎖店、純閒聊、私人個資、或查不到確切官方條文），第一行請只輸出 NOT_FOUND，第二行用一句繁體中文說明原因（建議維持留白不補資料）。",
+    "3. 如果查到明確官方規定，請嚴格用以下格式輸出（繁體中文，保留所有查證到的日期、金額、學分、電話與辦理步驟）：",
+    "標題：<簡明官方主題名稱，例如：國立東華大學○○規定｜主題摘要>",
+    "網址：<官方原始網址，必須是 https:// 開頭的真實東華或主管機關網址>",
+    "分類：<報到註冊｜學費補助｜宿舍｜選課學業｜生活交通｜權益電話 擇一>",
+    "關鍵字：<6至10個學生口語同義詞，以頓號分隔>",
+    "內容：",
+    "- <逐條官方重點...>",
+  ].join("\n");
+  const d = await gemini(`models/${GEMINI_MODEL}:generateContent`, {
+    systemInstruction: { parts: [{ text: sys }] },
+    contents: [{ role: "user", parts: [{ text: `請查證國立東華大學官方網站關於以下學生提問的正式規定，並整理成知識庫草稿：\n${q}` }] }],
+    tools: [{ google_search: {} }],
+    generationConfig: { temperature: 0.1, maxOutputTokens: 1400 },
+  });
+  bumpUsage("generate", 1);
+  const raw = String(d?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "").trim();
+  const chunks = d?.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+  const seen = new Set<string>();
+  const citations: { title: string; uri: string }[] = [];
+  for (const ch of chunks) {
+    const uri = String(ch?.web?.uri ?? "").trim();
+    const title = String(ch?.web?.title ?? "").trim();
+    if (uri && !seen.has(uri)) {
+      seen.add(uri);
+      citations.push({ title: title || uri, uri });
+      if (citations.length >= 5) break;
+    }
+  }
+  if (!raw || /^NOT_FOUND\b/i.test(raw)) {
+    const reason = raw.replace(/^NOT_FOUND\b[:：\s]*/i, "").trim() || "東華官網查無此項正式規定，建議維持留白不補資料。";
+    return json({ ok: true, found: false, reason, citations });
+  }
+  const source = raw.match(/^標題[：:]\s*(.+)$/m)?.[1]?.trim() || `東華官網補充｜${q.slice(0, 24)}`;
+  const url = raw.match(/^網址[：:]\s*(https?:\/\/\S+)/m)?.[1]?.trim() || "https://www.ndhu.edu.tw/";
+  const cat = raw.match(/^分類[：:]\s*(.+)$/m)?.[1]?.trim() || "選課學業";
+  const kw = raw.match(/^關鍵字[：:]\s*(.+)$/m)?.[1]?.trim() || q.slice(0, 30);
+  const bodyIdx = raw.search(/^內容[：:]\s*/m);
+  const body = (bodyIdx >= 0 ? raw.slice(bodyIdx).replace(/^內容[：:]\s*/m, "") : raw).trim();
+  const content = `${source}\n（原始網址:${url}）\n分類：${cat}\n關鍵字：${kw}\n\n${body}`;
+  return json({ ok: true, found: true, source, url, content, citations });
+}
+
 // 熱門問題：把學生端最近的提問依「意圖」歸類，算出前 10 名（結果快取 6 小時，省 Gemini 額度）
 async function topQuestions(refresh = false) {
   const { data: cached } = await sb.from("app_cache").select("value, updated_at").eq("key", "top_questions").maybeSingle();
@@ -2950,6 +3002,7 @@ Deno.serve(async (req) => {
     if (action === "stats") return await stats();
     if (action === "watch_ack") return await watchAck(body.source);
     if (action === "resolve_gap") return await resolveGap(Number(body.id), body.resolved !== false);
+    if (action === "draft_gap") return await draftGap(body.question);
     if (action === "synonyms") return await listSynonyms();
     if (action === "save_synonym") return await saveSynonym(body.term, body.expands);
     if (action === "delete_synonym") return await deleteSynonym(body.term);
