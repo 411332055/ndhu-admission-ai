@@ -30,7 +30,7 @@ const VOICE_DIR = resolve("presentation/_voice");
 const FRAMES_DIR = resolve("presentation/_tmp_frames");
 const OUT_FILE = resolve(
   "presentation",
-  STAFF_KEY && ADMIN_KEY ? "三端完整操作展示_1080p含配音字幕.mp4" : "學生端操作展示_1080p含配音字幕.mp4",
+  STAFF_KEY && ADMIN_KEY ? "第十組_東華大學入學行政AI助理_操作展示.mp4" : "學生端操作展示_1080p含配音字幕.mp4",
 );
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -197,7 +197,7 @@ function encodeFinalMp4(rec, audioTimeline, outFile) {
   for (let i = 0; i < rec.frames.length; i++) {
     const cur = rec.frames[i];
     const nextTs = i + 1 < rec.frames.length ? rec.frames[i + 1].ts : rec.totalMs;
-    const durSec = Math.max(0.033, (nextTs - cur.ts) / 1000).toFixed(4);
+    const durSec = Math.max(0.001, (nextTs - cur.ts) / 1000).toFixed(4);
     lines.push(`file '${join(rec.dir, cur.name).replace(/\\/g, "/")}'`);
     lines.push(`duration ${durSec}`);
   }
@@ -269,7 +269,7 @@ async function main() {
     }, { t: clip.text, c: clip.cap });
     if (actionFn) await actionFn();
     const elapsed = Date.now() - stepStart;
-    const remain = clip.durMs + 380 - elapsed;
+    const remain = clip.durMs + 220 - elapsed;
     if (remain > 0) await wait(remain);
   }
 

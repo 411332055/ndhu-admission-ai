@@ -10,7 +10,7 @@ from pathlib import Path
 import edge_tts
 
 VOICE = os.environ.get("DEMO_VOICE", "zh-TW-HsiaoChenNeural")
-RATE = os.environ.get("DEMO_RATE", "+4%")
+RATE = os.environ.get("DEMO_RATE", "+12%")
 OUT_DIR = Path("presentation/_voice")
 
 CLIPS = [
