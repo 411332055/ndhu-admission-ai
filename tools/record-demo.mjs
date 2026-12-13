@@ -237,7 +237,14 @@ function encodeFinalMp4(rec, audioTimeline, outFile) {
 
 async function main() {
   const voiceMap = loadVoiceManifest();
-  const browser = await chromium.launch({ headless: true });
+  let browser;
+  for (const ch of ["msedge", "chrome", undefined]) {
+    try {
+      browser = await chromium.launch(ch ? { headless: true, channel: ch } : { headless: true });
+      break;
+    } catch {}
+  }
+  if (!browser) throw new Error("無法啟動瀏覽器，請確認已安裝 Edge / Chrome 或執行 npx playwright install chromium");
   const context = await browser.newContext({
     viewport: { width: 1280, height: 720 },
     deviceScaleFactor: 1.5, // 1280x720 * 1.5 = 真 1920x1080 Full HD 超清字體
