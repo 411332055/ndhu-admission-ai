@@ -1456,15 +1456,8 @@ async function chat(
     ? `${String(prevUser.content).trim().slice(0, 60)} ${question}`
     : question;
 
-  // 平行檢查限流、熱門問題快取、語意快取預載與口語同義詞展開（避免等 embed 完才撈快取表）
-  const semPreload = cacheKey ? loadSemCache() : Promise.resolve([]);
-  const [allowed, cachedRes, searchQuery] = await Promise.all([
-    allowRequest(`chat:${role}:${ip}`, staff ? 15 : 8, 60),
-    cacheKey ? sb.from("app_cache").select("value, updated_at").eq("key", cacheKey).maybeSingle() : Promise.resolve({ data: null }),
-    expandQuery(baseQuery),
-  ]);
-  if (!allowed) return json({ error: "提問太頻繁了，請稍候 1 分鐘再試。" }, 429);
-
+  // 先查 7 天熱門快取：命中直接秒回且不計限流（防止教室全班共用同一個校園 Wi-Fi IP 掃 QR Code 時集體撞 429）
+  const cachedRes = cacheKey ? await sb.from("app_cache").select("value, updated_at").eq("key", cacheKey).maybeSingle() : { data: null };
   const cached = cachedRes?.data;
   if (cached && Date.now() - Date.parse(cached.updated_at) < 7 * 86400_000 && cached.value?.answer) {
     const v = cached.value;
@@ -1476,6 +1469,14 @@ async function chat(
     ]);
     return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, stack: v.stack ?? null, navGuide: v.navGuide ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
   }
+
+  // 未命中精準快取才計限流（單 IP 放寬至學生 30/分、行政 40/分，相容教室同校 Wi-Fi 共享出口 IP），並平行預載語意快取與口語同義詞
+  const semPreload = cacheKey ? loadSemCache() : Promise.resolve([]);
+  const [allowed, searchQuery] = await Promise.all([
+    allowRequest(`chat:${role}:${ip}`, staff ? 40 : 30, 60),
+    expandQuery(baseQuery),
+  ]);
+  if (!allowed) return json({ error: "提問太頻繁了，請稍候 1 分鐘再試。" }, 429);
 
   // 混合檢索平行跑：向量（語意）與關鍵字（標題＋內文＋英數代碼）同時執行，再用 RRF 融合重排
   let qv: number[] | null = null;
@@ -2303,7 +2304,6 @@ async function draftGap(question: string) {
     tools: [{ google_search: {} }],
     generationConfig: { temperature: 0.1, maxOutputTokens: 1400 },
   });
-  bumpUsage("generate", 1);
   const raw = String(d?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "").trim();
   const chunks = d?.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
   const seen = new Set<string>();
@@ -2981,7 +2981,7 @@ Deno.serve(async (req) => {
     }
 
     if (!isAdmin(body.admin_key)) return await rejectAuth("管理密碼錯誤");
-    if (["ingest", "ingest_image", "ingest_url", "pdf_prepare", "delete", "clear_cache"].includes(action) && inReportFreeze() && body.force !== true)
+    if (["ingest", "ingest_image", "ingest_url", "pdf_prepare", "delete", "clear_cache", "set_audience", "review_note", "save_synonym", "delete_synonym"].includes(action) && inReportFreeze() && body.force !== true)
       return json({ error: "現在是報告保護期（12/21 16:00～12/22），上傳或刪除會清掉預熱好的答案。確定要繼續嗎？", code: "report_freeze" }, 409);
     if (action === "ingest") return await ingest(body.source, body.text, !!body.append, body.audience, body.image_url);
     if (action === "ingest_image") return await ingestImage(body.source, body.mimeType, body.data, body.audience);
