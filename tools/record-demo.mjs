@@ -4,13 +4,18 @@
 //
 // 錄完自動存到 presentation/三端完整操作展示_1080p含配音字幕.mp4（約 3 分 30 秒，直接可播可交檔）
 
-import { chromium } from "playwright";
 import { createRequire } from "node:module";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
+const { chromium } = (() => {
+  for (const p of ["playwright", "C:/Users/icebo/node_modules/playwright"]) {
+    try { return require(p); } catch {}
+  }
+  throw new Error("找不到 playwright，請先執行 npm --prefix C:\\Users\\icebo install --no-save playwright");
+})();
 const FFMPEG = (() => {
   for (const p of ["ffmpeg-static", "C:/Users/icebo/node_modules/ffmpeg-static"]) {
     try { return require(p); } catch {}
