@@ -2,7 +2,7 @@
 // 特色：支援每句獨立導演情緒（speech_metadata.style）＋自然停頓／驚呼／微笑語氣，告別死板機器念稿！
 //
 // 用法（PowerShell）：
-//   $env:GEMINI_API_KEY="你的Gemini金鑰"; node tools/make-dramatic-voice.mjs
+//   $env:GEMINI_API_KEY="金鑰"; node tools/make-dramatic-voice.mjs
 //
 // 產生完畢後，直接執行：
 //   $env:STAFF_KEY="行政密碼"; $env:ADMIN_KEY="管理密碼"; node tools/record-demo.mjs --drama
@@ -12,7 +12,7 @@ import { join } from "node:path";
 
 const API_KEY = process.env.GEMINI_API_KEY || "";
 if (!API_KEY) {
-  console.error('請先設定金鑰：$env:GEMINI_API_KEY="你的Gemini金鑰"');
+  console.error('請先設定環境變數 GEMINI_API_KEY 後再執行');
   process.exit(1);
 }
 
