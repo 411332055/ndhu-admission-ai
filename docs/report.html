@@ -7,24 +7,39 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="style.css?v=47">
 <style>
-  .rep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 12px; }
+  .rep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
   .rep-card {
-    display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 18px;
+    display: flex; align-items: flex-start; gap: 12px; padding: 15px; border-radius: 18px;
     border: 1px solid var(--pill-line); background: var(--card); color: var(--text);
     text-decoration: none; box-shadow: var(--shadow-sm);
     transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
   }
   .rep-card:hover { transform: translateY(-2px); border-color: var(--green); box-shadow: var(--shadow-md); }
   .rep-ic {
-    flex-shrink: 0; width: 42px; height: 42px; border-radius: 13px;
+    flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px;
     display: inline-flex; align-items: center; justify-content: center;
     background: var(--green-soft); color: var(--green-dark);
   }
-  .rep-ic .ic { margin: 0; width: 22px; height: 22px; }
+  .rep-ic .ic { margin: 0; width: 20px; height: 20px; }
   .rep-body { min-width: 0; flex: 1; }
-  .rep-body b { display: block; font-size: 1rem; color: var(--text); margin-bottom: 3px; }
-  .rep-body span { display: block; font-size: .84rem; color: var(--muted); line-height: 1.45; }
+  .rep-body b { display: block; font-size: .96rem; color: var(--text); margin-bottom: 3px; }
+  .rep-body span { display: block; font-size: .82rem; color: var(--muted); line-height: 1.45; }
   .rep-video { width: 100%; border-radius: 16px; border: 1px solid var(--line); background: #000; margin-top: 10px; }
+  .qa-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .qa-item {
+    border: 1px solid var(--pill-line); border-radius: 14px; background: var(--surface-2);
+    padding: 10px 14px;
+  }
+  .qa-item summary {
+    cursor: pointer; font-weight: 700; font-size: .95rem; color: var(--text);
+    list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .qa-item summary::-webkit-details-marker { display: none; }
+  .qa-item[open] summary { color: var(--green-dark); margin-bottom: 8px; }
+  .qa-ans { font-size: .9rem; color: var(--text); line-height: 1.65; }
+  .qa-ans ul { margin: 6px 0 0 18px; padding: 0; }
+  .qa-ans li { margin-bottom: 4px; }
+  .rep-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 </style>
 </head>
 <body>
@@ -33,7 +48,7 @@
   <header>
     <div class="brand">
       <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg></span>
-      <div class="brand-text"><h1>第十組期末報告總控頁</h1><p>115-1 創新與知識管理｜東華大學入學行政 AI 助理（2026/12/22）</p></div>
+      <div class="brand-text"><h1>第十組期末報告總控頁</h1><p>115-1 創新與知識管理｜短網址：is.gd/ndhu10</p></div>
     </div>
     <nav class="links" aria-label="功能">
       <a href="index.html" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg><span>學生端</span></a>
@@ -42,51 +57,77 @@
   </header>
 
   <main>
+    <!-- 第一行：老師 Q&A 應答速查表（含人機分工首題） -->
     <section class="panel">
-      <h2><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg> 系統三個網頁（實機 Demo）</h2>
-      <div class="status">點擊卡片另開新分頁，方便 12/22 上台快速切換三端系統。</div>
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg> 現場 Q&amp;A 應答速查（點題目展開）</h2>
+      <div class="qa-list">
+        <details class="qa-item" open>
+          <summary>Q1. 這個專題「你們（人）做了什麼」？「AI 做了什麼」？<span>展開／收合</span></summary>
+          <div class="qa-ans">
+            我們以 <b>產品經理（PM）與知識管理者</b> 的角色駕馭 AI，落實人機協作（Human-in-the-Loop）：
+            <ul>
+              <li><b>我們團隊負責</b>：定義入學痛點與三端角色；<b>12/1 實地訪談綜合業務組承辦人</b>挖出官網查不到的高頻問題；實地測試與驗收（例如組員發現「<b>管理學院東南角電梯只到 3 樓</b>」、手機介面優化）；訂定 100% 官方出處與留白防幻覺治理原則、做功能取捨、管理雲端帳號與金鑰。</li>
+              <li><b>AI 助手負責</b>：依需求撰寫前後端程式、走廊最短路徑演算法、協助整理 45 份官方主題卡、建立 259 項自動化測試與 EGM 多視角審查（抓出教室 Wi-Fi 共享 IP 限流與簡報盲點）。</li>
+            </ul>
+          </div>
+        </details>
+        <details class="qa-item">
+          <summary>Q2. 這跟學生直接把簡章貼給 ChatGPT 問有什麼差別？<span>展開／收合</span></summary>
+          <div class="qa-ans">一般學生不會自己翻出 <b>184 份</b>官方文件與平面圖逐一上傳，且直接問 ChatGPT 易混到舊年度資料產生幻覺。本系統集中 115 學年度官方資料成單一入口，強制附可點擊原始網址，並整合「7 棟教學樓真實走廊多入口導航」、「行政內部經驗外化」、「學生常問 Top 10」、「後台 AI 查官網補缺口閉環」與「每日校網巡邏去重」。</div>
+        </details>
+        <details class="qa-item">
+          <summary>Q3. 如果官方簡章或公告改版了怎麼辦？<span>展開／收合</span></summary>
+          <div class="qa-ans">系統每天自動巡邏東華四大公告板（教務處、新生專區、生輔組、招生網）並搭配每週官網指紋偵測：發現重複時自動比對詳細度「留詳細、刪舊版」（核心法規底座受保護不誤刪），同步清除舊快取，不到 1 分鐘全站更新。</div>
+        </details>
+        <details class="qa-item">
+          <summary>Q4. 行政人員的內部資料會不會不小心被學生問出來？<span>展開／收合</span></summary>
+          <div class="qa-ans">不會。系統做了三道防線：資料庫全表開啟權限鎖（RLS）封鎖前端直接存取、檢索函式對學生端強制鎖定只查 <code>public</code>、後端程式送給 AI 前再過濾一次，且答案快取排除內部資料，確保 100% 隔離。</div>
+        </details>
+        <details class="qa-item">
+          <summary>Q5. 系統維運要花多少錢？全班一起用會卡住嗎？<span>展開／收合</span></summary>
+          <div class="qa-ans">前端（GitHub Pages）與資料庫（Supabase）皆免費，Gemini API 採用按量付費額度（搭配輕量雙模型分流，單次問答不到幾分錢）。我們還做了「<b>7 天快取命中免算限流（0.2 秒秒回）</b>」、「教室導航本機 0 額度計算」與「相似問法語意快取」，全班連同一個東華 Wi-Fi 同時體驗也順暢不限速。</div>
+        </details>
+        <details class="qa-item">
+          <summary>Q6. AI 答不出來怎麼辦？怎麼驗證正確率與保護個資？<span>展開／收合</span></summary>
+          <div class="qa-ans">答不出來時會誠實告知並記為知識缺口，管理員在後台點「<b>AI 查官網</b>」產出東華官方草稿，人工審核後一鍵入庫立刻生效。品質方面經 30 題官方回歸測試（<b>30/30 全對</b>）、<b>259 項單元測試</b>與 EGM 四視角獨立審查把關；隱私方面提問送出前會自動把身分證、學號、手機與 Email 遮蔽成星號。</div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 第二行：1080p 操作展示影片 -->
+    <section class="panel">
+      <div class="rep-bar">
+        <h2 style="margin:0"><svg class="ic" aria-hidden="true"><use href="#i-speaker"/></svg> 操作展示影片（1080p・3 分 59 秒・含配音字幕）</h2>
+        <a class="ghost" style="text-decoration:none;padding:7px 14px;border-radius:999px;font-size:.86rem;font-weight:600" href="report/第十組_東華大學入學行政AI助理_操作展示.mp4" download>下載 MP4（14.3 MB）</a>
+      </div>
+      <video class="rep-video" controls preload="metadata" playsinline src="report/第十組_東華大學入學行政AI助理_操作展示.mp4"></video>
+    </section>
+
+    <!-- 第三行：三個系統網頁與簡報 -->
+    <section class="panel">
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg> 系統三個網頁與期末簡報</h2>
       <div class="rep-grid">
         <a class="rep-card" href="index.html" target="_blank" rel="noopener noreferrer">
           <span class="rep-ic"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg></span>
-          <span class="rep-body"><b>1. 學生端（免登入）</b><span>官方 RAG 問答、7 棟真實走廊導航、2.5D 立體樓層、最新校網公告、新生清單</span></span>
+          <span class="rep-body"><b>1. 學生端（免登入）</b><span>官方問答、7 棟走廊導航、2.5D 立體、最新公告</span></span>
         </a>
         <a class="rep-card" href="staff.html" target="_blank" rel="noopener noreferrer">
           <span class="rep-ic"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg></span>
-          <span class="rep-body"><b>2. 行政人員端（需密碼）</b><span>內部＋公開知識問答、一鍵轉學生回覆範本、常問 Top 10、SECI 經驗筆記</span></span>
+          <span class="rep-body"><b>2. 行政人員端（需密碼）</b><span>內部＋公開問答、回覆範本、Top 10、經驗筆記</span></span>
         </a>
         <a class="rep-card" href="admin.html" target="_blank" rel="noopener noreferrer">
           <span class="rep-ic"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg></span>
-          <span class="rep-body"><b>3. 管理後台（5 分頁工作區）</b><span>KM 儀表板、知識缺口「AI 查官網」閉環、知識庫管理、筆記審核與每日巡邏</span></span>
+          <span class="rep-body"><b>3. 管理後台（5 分頁）</b><span>KM 儀表板、缺口 AI 查官網、知識庫與每日巡邏</span></span>
         </a>
-      </div>
-    </section>
-
-    <section class="panel">
-      <h2><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg> 期末報告簡報與腳本（12/21 前上傳 e-learning）</h2>
-      <div class="rep-grid">
         <a class="rep-card" href="report/第十組_東華大學入學行政AI助理_期末報告.pdf" target="_blank" rel="noopener noreferrer">
           <span class="rep-ic"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span>
-          <span class="rep-body"><b>期末報告簡報（PDF，2.0 MB）</b><span>繳交用正式 16:9 高畫質簡報，可直接線上檢視或下載</span></span>
+          <span class="rep-body"><b>期末報告簡報（PDF，2.0 MB）</b><span>繳交用正式 16:9 高畫質簡報</span></span>
         </a>
         <a class="rep-card" href="report/期末報告簡報.html" target="_blank" rel="noopener noreferrer">
           <span class="rep-ic"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span>
-          <span class="rep-body"><b>線上互動簡報（HTML）</b><span>瀏覽器全螢幕即可報告，免裝 PowerPoint</span></span>
-        </a>
-        <a class="rep-card" href="report/第十組_東華大學入學行政AI助理_操作展示.mp4" download>
-          <span class="rep-ic"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span>
-          <span class="rep-body"><b>下載操作展示影片（MP4，3:59）</b><span>1080p Full HD、含台灣國語配音與繁體中文字幕（14.3 MB）</span></span>
-        </a>
-        <a class="rep-card" href="report/操作展示影片腳本與口播稿.md" target="_blank" rel="noopener noreferrer">
-          <span class="rep-ic"><svg class="ic" aria-hidden="true"><use href="#i-checklist"/></svg></span>
-          <span class="rep-body"><b>口播稿與 Q&amp;A 應答腳本</b><span>含 3–4 分鐘展示節奏、上台檢查清單與 6 題老師常見 Q&amp;A</span></span>
+          <span class="rep-body"><b>線上簡報（HTML）</b><span>瀏覽器全螢幕直接報告</span></span>
         </a>
       </div>
-    </section>
-
-    <section class="panel">
-      <h2><svg class="ic" aria-hidden="true"><use href="#i-speaker"/></svg> 線上預覽：1080p 操作展示影片（3 分 59 秒・含配音字幕）</h2>
-      <div class="status">若現場網路不穩，可直接點擊播放此備援影片。</div>
-      <video class="rep-video" controls preload="metadata" playsinline src="report/第十組_東華大學入學行政AI助理_操作展示.mp4"></video>
     </section>
   </main>
 </div>
