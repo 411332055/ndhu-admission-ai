@@ -57,40 +57,15 @@
   </header>
 
   <main>
-    <!-- 第一行：老師 Q&A 應答速查表（含人機分工首題） -->
+    <!-- 第一行：人機協作分工（我們做了什麼 vs. AI 做了什麼） -->
     <section class="panel">
-      <h2><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg> 現場 Q&amp;A 應答速查（點題目展開）</h2>
-      <div class="qa-list">
-        <details class="qa-item" open>
-          <summary>Q1. 這個專題「你們（人）做了什麼」？「AI 做了什麼」？<span>展開／收合</span></summary>
-          <div class="qa-ans">
-            我們以 <b>產品經理（PM）與知識管理者</b> 的角色駕馭 AI，落實人機協作（Human-in-the-Loop）：
-            <ul>
-              <li><b>我們團隊負責</b>：定義入學痛點與三端角色；<b>12/1 實地訪談綜合業務組承辦人</b>挖出官網查不到的高頻問題；實地測試與驗收（例如組員發現「<b>管理學院東南角電梯只到 3 樓</b>」、手機介面優化）；訂定 100% 官方出處與留白防幻覺治理原則、做功能取捨、管理雲端帳號與金鑰。</li>
-              <li><b>AI 助手負責</b>：依需求撰寫前後端程式、走廊最短路徑演算法、協助整理 45 份官方主題卡、建立 259 項自動化測試與 EGM 多視角審查（抓出教室 Wi-Fi 共享 IP 限流與簡報盲點）。</li>
-            </ul>
-          </div>
-        </details>
-        <details class="qa-item">
-          <summary>Q2. 這跟學生直接把簡章貼給 ChatGPT 問有什麼差別？<span>展開／收合</span></summary>
-          <div class="qa-ans">一般學生不會自己翻出 <b>184 份</b>官方文件與平面圖逐一上傳，且直接問 ChatGPT 易混到舊年度資料產生幻覺。本系統集中 115 學年度官方資料成單一入口，強制附可點擊原始網址，並整合「7 棟教學樓真實走廊多入口導航」、「行政內部經驗外化」、「學生常問 Top 10」、「後台 AI 查官網補缺口閉環」與「每日校網巡邏去重」。</div>
-        </details>
-        <details class="qa-item">
-          <summary>Q3. 如果官方簡章或公告改版了怎麼辦？<span>展開／收合</span></summary>
-          <div class="qa-ans">系統每天自動巡邏東華四大公告板（教務處、新生專區、生輔組、招生網）並搭配每週官網指紋偵測：發現重複時自動比對詳細度「留詳細、刪舊版」（核心法規底座受保護不誤刪），同步清除舊快取，不到 1 分鐘全站更新。</div>
-        </details>
-        <details class="qa-item">
-          <summary>Q4. 行政人員的內部資料會不會不小心被學生問出來？<span>展開／收合</span></summary>
-          <div class="qa-ans">不會。系統做了三道防線：資料庫全表開啟權限鎖（RLS）封鎖前端直接存取、檢索函式對學生端強制鎖定只查 <code>public</code>、後端程式送給 AI 前再過濾一次，且答案快取排除內部資料，確保 100% 隔離。</div>
-        </details>
-        <details class="qa-item">
-          <summary>Q5. 系統維運要花多少錢？全班一起用會卡住嗎？<span>展開／收合</span></summary>
-          <div class="qa-ans">前端（GitHub Pages）與資料庫（Supabase）皆免費，Gemini API 採用按量付費額度（搭配輕量雙模型分流，單次問答不到幾分錢）。我們還做了「<b>7 天快取命中免算限流（0.2 秒秒回）</b>」、「教室導航本機 0 額度計算」與「相似問法語意快取」，全班連同一個東華 Wi-Fi 同時體驗也順暢不限速。</div>
-        </details>
-        <details class="qa-item">
-          <summary>Q6. AI 答不出來怎麼辦？怎麼驗證正確率與保護個資？<span>展開／收合</span></summary>
-          <div class="qa-ans">答不出來時會誠實告知並記為知識缺口，管理員在後台點「<b>AI 查官網</b>」產出東華官方草稿，人工審核後一鍵入庫立刻生效。品質方面經 30 題官方回歸測試（<b>30/30 全對</b>）、<b>259 項單元測試</b>與 EGM 四視角獨立審查把關；隱私方面提問送出前會自動把身分證、學號、手機與 Email 遮蔽成星號。</div>
-        </details>
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg> 專題人機協作分工（我們做了什麼 × AI 做了什麼）</h2>
+      <div class="qa-ans" style="margin-top:8px">
+        我們以 <b>產品經理（PM）與知識管理者</b> 的角色駕馭 AI，落實人機協作（Human-in-the-Loop）：
+        <ul>
+          <li><b>我們團隊負責</b>：定義入學行政痛點與三端角色；<b>12/1 實地訪談教務處綜合業務組承辦人</b>挖出官網查不到的高頻問題；親測手機介面與實地驗收（例如組員發現「<b>管理學院東南角電梯只到 3 樓</b>」、優化後台手機排版）；訂定 100% 官方出處與留白防幻覺治理原則、做功能取捨、管理雲端帳號與金鑰。</li>
+          <li><b>AI 助手負責</b>：依需求撰寫前後端程式、7 棟走廊最短路徑演算法、協助整理 45 份官方主題卡、建立 259 項自動化測試，以及透過 EGM 多視角獨立審查抓出教室 Wi-Fi 共享 IP 限流與簡報盲點。</li>
+        </ul>
       </div>
     </section>
 
