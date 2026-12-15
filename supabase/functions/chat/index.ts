@@ -75,7 +75,8 @@ const SYSTEM_STAFF = `你是國立東華大學入學行政「行政人員端」A
 1. 只能根據「參考資料」回答，條列清楚、簡潔、語氣友善專業。預設用繁體中文；使用者用其他語言提問時用同一種語言回答。
 2. 參考資料沒有的內容，直接說明「目前知識庫還沒有這項內部資料」，一句話邀請對方處理後到「分享經驗」寫成筆記，不要客套開場或稱讚問題，絕對不要自行編造。
 3. 日期、名額、金額等數字必須和參考資料完全一致。若參考資料包含平面圖或地圖，系統會自動把圖片附在回覆下方，你可以順帶提醒使用者參考下方的平面圖（點擊可放大）。
-4. 回答最後另起一行，只寫一個標記，說明參考資料是否足以回答，並附上實際引用的參考資料編號（例如【完整|1,2】、【部分|1】、【無資料】）：
+4. 【段落出處標註】每段說明或每條重點的句尾，請用半形方括號加上該段依據的參考資料編號（例如 [1] 或 [1][2]），讓同仁能像 NotebookLM 一樣點擊段落旁的數字核對原文出處。
+5. 回答最後另起一行，只寫一個標記，說明參考資料是否足以回答，並附上實際引用的參考資料編號（例如【完整|1,2】、【部分|1】、【無資料】）：
    【完整|編號】參考資料足以完整回答問題
    【部分|編號】只能回答一部分，問題中有細節參考資料沒有
    【無資料】參考資料完全無法回答
@@ -90,7 +91,8 @@ const SYSTEM = `你是國立東華大學入學行政 AI 助理，語氣親切、
 5. 學生語氣焦急或擔心（例如「怎麼辦」「完蛋」「忘記了」）時，先用一句話安撫，再給具體步驟；平常不用刻意安撫。
 6. 休學、退學、保留入學、放棄學籍、轉系、輔系、雙主修、學分抵免、課程與畢業規定這類會影響學籍或修業的問題，回答最後提醒「辦理前請向承辦單位確認」，並寫出參考資料中的承辦單位與電話（學籍類通常是教務處註冊組；系上課程規定找所屬學系；輔系、雙主修找對方學系）。
 7. 若參考資料包含平面圖或地圖，系統會自動把圖片附在回覆下方，你可以順帶提醒使用者參考下方的平面圖（點擊可放大）。
-8. 回答最後另起一行，只寫一個標記，說明參考資料是否足以回答，並附上實際引用的參考資料編號（例如【完整|1,2】、【部分|1】、【無資料】）：
+8. 【段落出處標註】每段說明或每條重點的句尾，請用半形方括號加上該段依據的參考資料編號（例如 [1] 或 [1][2]），讓學生能像 NotebookLM 一樣點擊每段後的數字直接核對原文與官方網址（查無資料時不用標）。
+9. 回答最後另起一行，只寫一個標記，說明參考資料是否足以回答，並附上實際引用的參考資料編號（例如【完整|1,2】、【部分|1】、【無資料】）：
    【完整|編號】參考資料足以完整回答問題
    【部分|編號】只能回答一部分，問題中有細節（例如具體標準、分數、日期）參考資料沒有
    【無資料】參考資料完全無法回答
@@ -1467,7 +1469,7 @@ async function chat(
       }).select("id").single(),
       v.links ? Promise.resolve(v.links) : sourceLinks(v.sources ?? []),
     ]);
-    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, stack: v.stack ?? null, navGuide: v.navGuide ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
+    return json({ answer: v.answer, sources: v.sources ?? [], links, citations: v.citations ?? [], images: v.images ?? [], gmap: v.gmap ?? null, stack: v.stack ?? null, navGuide: v.navGuide ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
   }
 
   // 未命中精準快取才計限流（單 IP 放寬至學生 30/分、行政 40/分，相容教室同校 Wi-Fi 共享出口 IP），並平行預載語意快取與口語同義詞
@@ -1511,7 +1513,7 @@ async function chat(
       }).select("id").single(),
       v.links ? Promise.resolve(v.links) : sourceLinks(v.sources ?? []),
     ]);
-    return json({ answer: v.answer, sources: v.sources ?? [], links, images: v.images ?? [], gmap: v.gmap ?? null, stack: v.stack ?? null, navGuide: v.navGuide ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
+    return json({ answer: v.answer, sources: v.sources ?? [], links, citations: v.citations ?? [], images: v.images ?? [], gmap: v.gmap ?? null, stack: v.stack ?? null, navGuide: v.navGuide ?? null, internal: [], top_score: v.top_score ?? null, log_id: logRow?.id ?? null, cached: true });
   }
 
   let hits = mergeAndRank(vecRes.rows, kwHits, staff);
@@ -1907,9 +1909,16 @@ async function chat(
           ]);
           const finalLinks: Record<string, string> = {};
           for (const s of finalSources) if (allLinks[s]) finalLinks[s] = allLinks[s];
-          send({ type: "done", answer, sources: finalSources, links: finalLinks, images: finalImages, internal: finalInternal, top_score: top, log_id: logRow?.id ?? null });
+          const citations = hits.map((h: any, i: number) => ({
+            n: i + 1,
+            source: h.source,
+            url: allLinks[h.source] || "",
+            excerpt: String(h.content ?? "").replace(/^【[^】]+】\s*/, "").replace(/（原始網址[:：][^）]+）\s*/g, "").trim().slice(0, 220),
+            ...(staff && h.audience === "staff" ? { staff: true } : {}),
+          }));
+          send({ type: "done", answer, sources: finalSources, links: finalLinks, citations, images: finalImages, internal: finalInternal, top_score: top, log_id: logRow?.id ?? null });
           if (cacheKey && status === "full") {
-            await saveQaCache(cacheKey, { q: question, answer, sources: finalSources, links: finalLinks, images: finalImages, top_score: top, vec: roundVec(qv) });
+            await saveQaCache(cacheKey, { q: question, answer, sources: finalSources, links: finalLinks, citations, images: finalImages, top_score: top, vec: roundVec(qv) });
           }
           if (role === "student" && status !== "full") notifyGap(logQuestion, status, answer);
         } catch (e) {
@@ -1947,17 +1956,26 @@ async function chat(
   const { sources, usedHits, images } = pickSources(hits, status, usedIndices);
   const internal = staff ? [...new Set(usedHits.filter((h: any) => h.audience === "staff").map((h: any) => h.source))] : [];
 
-  const [{ data: logRow }, links] = await Promise.all([
+  const [{ data: logRow }, allLinks] = await Promise.all([
     sb.from("chat_logs").insert({
       question: logQuestion, answer, sources, top_score: top, answered: status === "full", status, role,
     }).select("id").single(),
-    sourceLinks(sources),
+    preLinksTask,
   ]);
+  const links: Record<string, string> = {};
+  for (const s of sources) if (allLinks[s]) links[s] = allLinks[s];
+  const citations = hits.map((h: any, i: number) => ({
+    n: i + 1,
+    source: h.source,
+    url: allLinks[h.source] || "",
+    excerpt: String(h.content ?? "").replace(/^【[^】]+】\s*/, "").replace(/（原始網址[:：][^）]+）\s*/g, "").trim().slice(0, 220),
+    ...(staff && h.audience === "staff" ? { staff: true } : {}),
+  }));
   if (cacheKey && status === "full") {
-    await saveQaCache(cacheKey, { q: question, answer, sources, links, images, top_score: top, vec: roundVec(qv) });
+    await saveQaCache(cacheKey, { q: question, answer, sources, links, citations, images, top_score: top, vec: roundVec(qv) });
   }
   if (role === "student" && status !== "full") notifyGap(logQuestion, status, answer);
-  return json({ answer, sources, links, images, internal, top_score: top, log_id: logRow?.id ?? null });
+  return json({ answer, sources, links, citations, images, internal, top_score: top, log_id: logRow?.id ?? null });
 }
 
 async function feedback(id: number, helpful: boolean, ip = "unknown") {

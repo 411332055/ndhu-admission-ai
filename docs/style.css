@@ -1,38 +1,38 @@
 :root {
-  /* 晨光（淺色）：奶霜底、玫瑰粉主色、暖橘輔色 */
-  --green: #d6336c;          /* 主色（變數名沿用舊版，實際是玫瑰粉） */
-  --green-light: #ea5a8b;
-  --green-dark: #8a1d4a;     /* 強調文字 */
-  --green-soft: #fde4ee;
-  --green-tint: #fff2f7;
-  --gold: #e8792b;           /* 輔色：暖橘 */
-  --gold-soft: #fff1e4;
-  --gold-line: rgba(232, 121, 43, 0.34);
-  --accent-rgb: 214, 51, 108;
-  --ink-rgb: 70, 20, 50;
-  --warm-rgb: 232, 121, 43;
-  --bg: #fbf5f7;
+  /* 東華企管 CIS 晨光（淺色）：清透藍白底、太平洋海藍主色、縱谷青草綠輔色 */
+  --green: #0b6fb8;          /* 企管 CIS 主色：太平洋海藍 */
+  --green-light: #2b92dc;
+  --green-dark: #074f85;     /* 深海藍強調文字 */
+  --green-soft: #e0f1fc;
+  --green-tint: #f0f8fe;
+  --gold: #6cb32e;           /* 企管 CIS 輔色：花東縱谷青草綠 */
+  --gold-soft: #eef8e2;
+  --gold-line: rgba(108, 179, 46, 0.36);
+  --accent-rgb: 11, 111, 184;
+  --ink-rgb: 12, 42, 68;
+  --warm-rgb: 108, 179, 46;
+  --bg: #f4f9fc;
   --card: #ffffff;
   --surface: #ffffff;        /* 輸入框 */
-  --surface-2: #fdf7f9;      /* 次要底色 */
-  --glass: rgba(255, 252, 253, 0.82);
-  --pill-bg: #fff2f7;
-  --pill-line: rgba(214, 51, 108, 0.16);
-  --text: #2a1824;
-  --muted: #7a6170;
-  --line: rgba(70, 20, 50, 0.10);
+  --surface-2: #f6fafd;      /* 次要底色 */
+  --glass: rgba(248, 252, 255, 0.85);
+  --pill-bg: #eef6fc;
+  --pill-line: rgba(11, 111, 184, 0.18);
+  --text: #102436;
+  --muted: #526a7e;
+  --line: rgba(12, 42, 68, 0.10);
   --radius: 20px;
-  --shadow-sm: 0 1px 3px rgba(70, 20, 50, 0.05), 0 4px 14px rgba(70, 20, 50, 0.05);
-  --shadow-md: 0 8px 24px rgba(70, 20, 50, 0.08);
-  --shadow-lg: 0 16px 40px rgba(70, 20, 50, 0.12);
-  --glow: rgba(214, 51, 108, 0.22);
-  --neon: linear-gradient(135deg, #d6336c 0%, #e2513f 58%, #e07a1f 100%);
-  --link: #9e1f50;
+  --shadow-sm: 0 1px 3px rgba(12, 42, 68, 0.05), 0 4px 14px rgba(12, 42, 68, 0.05);
+  --shadow-md: 0 8px 24px rgba(12, 42, 68, 0.08);
+  --shadow-lg: 0 16px 40px rgba(12, 42, 68, 0.12);
+  --glow: rgba(11, 111, 184, 0.24);
+  --neon: linear-gradient(135deg, #0b6fb8 0%, #1d8f9e 58%, #6cb32e 100%);
+  --link: #085996;
   --err: #b3261e;
   --err-soft: #fdecea;
-  --focus: 0 0 0 3px rgba(214, 51, 108, 0.28);
-  --ios-rim: inset 0 1px 0 rgba(255, 255, 255, 0.72);
-  --ios-grabber: rgba(70, 20, 50, 0.22);
+  --focus: 0 0 0 3px rgba(11, 111, 184, 0.28);
+  --ios-rim: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  --ios-grabber: rgba(12, 42, 68, 0.22);
   --ios-spring: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -845,46 +845,46 @@ select.aud { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; 
 .qr-card .qr-actions { display: flex; gap: 8px; justify-content: center; }
 
 /* ── 深色模式（iOS Dark Mode） ── */
-/* ── 夜色主題（預設）：深紫夜空、粉橘霓虹漸層、玻璃卡片、膠囊按鈕 ── */
+/* ── 東華企管 CIS 夜色主題（預設）：太平洋深海夜空、海藍×縱谷青草綠漸層、玻璃卡片 ── */
 html[data-theme="dark"] {
-  --green: #ff5d9e;          /* 主色：霓虹粉 */
-  --green-light: #ff7eb0;
-  --green-dark: #ffd0e2;     /* 深色背景上的強調文字 */
-  --green-soft: #3b1d35;
-  --green-tint: #2a1527;
-  --gold: #ffad5c;           /* 輔色：暖橘 */
-  --gold-soft: #3a2418;
-  --gold-line: rgba(255, 173, 92, 0.34);
-  --bg: #150b14;
-  --card: rgba(58, 28, 52, 0.72);
-  --text: #fbeef4;
-  --muted: #d4b6c6;
-  --line: rgba(255, 150, 200, 0.13);
+  --green: #38a8ff;          /* 主色：亮海藍 */
+  --green-light: #63beff;
+  --green-dark: #c9ebff;     /* 深色背景上的強調文字 */
+  --green-soft: #13314a;
+  --green-tint: #0e2438;
+  --gold: #92d63a;           /* 輔色：活力縱谷青草綠 */
+  --gold-soft: #1e3618;
+  --gold-line: rgba(146, 214, 58, 0.36);
+  --bg: #08131e;
+  --card: rgba(15, 34, 52, 0.78);
+  --text: #eef7fd;
+  --muted: #9eb9cf;
+  --line: rgba(110, 190, 255, 0.14);
   --radius: 24px;
   --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 24px rgba(255, 93, 158, 0.08);
-  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.5), 0 0 40px rgba(255, 93, 158, 0.12);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 24px rgba(56, 168, 255, 0.10);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.5), 0 0 40px rgba(56, 168, 255, 0.14);
   --err: #ffb4c0;
   --err-soft: #4a1b26;
-  --neon: linear-gradient(135deg, #ff5d9e 0%, #ff8a6b 55%, #ffb35c 100%);
-  --accent-rgb: 255, 93, 158;
+  --neon: linear-gradient(135deg, #1b88e5 0%, #24a49c 55%, #84cc2e 100%);
+  --accent-rgb: 56, 168, 255;
   --ink-rgb: 0, 0, 0;
-  --warm-rgb: 255, 173, 92;
-  --surface: #1f0f1c;
-  --surface-2: rgba(40, 18, 36, 0.6);
-  --glass: rgba(24, 11, 22, 0.78);
-  --pill-bg: rgba(40, 18, 36, 0.75);
-  --pill-line: rgba(255, 150, 200, 0.20);
-  --glow: rgba(255, 93, 158, 0.32);
-  --link: #ff9cc4;
-  --focus: 0 0 0 3px rgba(255, 93, 158, 0.35);
+  --warm-rgb: 146, 214, 58;
+  --surface: #0d1d2d;
+  --surface-2: rgba(13, 30, 46, 0.68);
+  --glass: rgba(8, 20, 32, 0.82);
+  --pill-bg: rgba(16, 37, 56, 0.78);
+  --pill-line: rgba(110, 190, 255, 0.22);
+  --glow: rgba(56, 168, 255, 0.32);
+  --link: #7cc9ff;
+  --focus: 0 0 0 3px rgba(56, 168, 255, 0.36);
   color-scheme: dark;
 }
 html[data-theme="dark"] body::before {
   background:
-    radial-gradient(ellipse 80% 45% at 85% -5%, rgba(255, 93, 158, 0.22) 0%, transparent 60%),
-    radial-gradient(ellipse 70% 40% at 0% 10%, rgba(130, 50, 140, 0.28) 0%, transparent 60%),
-    radial-gradient(ellipse 60% 35% at 50% 105%, rgba(255, 140, 90, 0.10) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 45% at 85% -5%, rgba(56, 168, 255, 0.20) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 40% at 0% 10%, rgba(11, 111, 184, 0.26) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 35% at 50% 105%, rgba(146, 214, 58, 0.12) 0%, transparent 60%),
     var(--bg);
 }
 html[data-theme="dark"] .cat-tabs {
@@ -894,12 +894,12 @@ html[data-theme="dark"] .cat-tab:hover:not(.on) {
   background: rgba(255, 255, 255, 0.06);
 }
 html[data-theme="dark"] .cat-tab.on {
-  background: #4a2140;
+  background: #143a59;
   color: var(--green-dark);
 }
 html[data-theme="dark"] form.ask {
-  background: rgba(40, 18, 36, 0.9);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 150, 200, 0.14);
+  background: rgba(13, 30, 46, 0.92);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(110, 190, 255, 0.18);
 }
 html[data-theme="dark"] form.ask textarea {
   background: transparent;
@@ -913,24 +913,24 @@ html[data-theme="dark"] .bubble.searching {
   background: var(--card);
 }
 html[data-theme="dark"] .sbar {
-  background: linear-gradient(90deg, #3b1d35 25%, #6a2c55 50%, #3b1d35 75%);
+  background: linear-gradient(90deg, #13314a 25%, #1d4e73 50%, #13314a 75%);
   background-size: 220% 100%;
 }
 html[data-theme="dark"] .msg.user .bubble {
   background: var(--neon);
   color: #fff;
   border: 0;
-  box-shadow: 0 6px 20px rgba(255, 93, 158, 0.28);
+  box-shadow: 0 6px 20px rgba(56, 168, 255, 0.28);
 }
 html[data-theme="dark"] .panel input[type=text],
 html[data-theme="dark"] .panel input[type=password],
 html[data-theme="dark"] .panel textarea,
 html[data-theme="dark"] select.aud {
-  background: #1f0f1c;
+  background: #0d1d2d;
   color: var(--text);
 }
 html[data-theme="dark"] .chk-tabs { background: rgba(255, 255, 255, 0.07); }
-html[data-theme="dark"] .chk-tabs button.on { background: #4a2140; color: var(--green-dark); }
+html[data-theme="dark"] .chk-tabs button.on { background: #143a59; color: var(--green-dark); }
 html[data-theme="dark"] details .ans,
 html[data-theme="dark"] .note,
 html[data-theme="dark"] .ans-img-card,
@@ -939,9 +939,9 @@ html[data-theme="dark"] .lightbox-bar {
   background: var(--card);
   color: var(--text);
 }
-html[data-theme="dark"] .tabs { background: rgba(30, 13, 27, 0.9); }
+html[data-theme="dark"] .tabs { background: rgba(10, 24, 38, 0.92); }
 html[data-theme="dark"] .tabs button { color: var(--text); }
-html[data-theme="dark"] .top-item .ex { color: #d9b8c9; }
+html[data-theme="dark"] .top-item .ex { color: #b5d2e8; }
 html[data-theme="dark"] .cat-badge.map { background: #163042; color: #8ad0ff; border-color: #224a66; }
 html[data-theme="dark"] .cat-badge.fee { background: #362a10; color: #f6ce74; border-color: #54421a; }
 html[data-theme="dark"] .cat-badge.life { background: #2d1e3d; color: #d6b3ff; border-color: #462f60; }
@@ -2839,4 +2839,106 @@ form.ask button.primary.is-empty {
   }
   .admin-todo-bar { gap: 6px; }
   .admin-todo-btn { padding: 6px 11px; font-size: .8rem; }
+}
+
+/* ── v48 東華企管系官方 Logo 徽章 ＋ NotebookLM 風格段落內嵌引用圓章 ── */
+.brand .logo.logo-bm {
+  background: #ffffff;
+  border: 1.5px solid rgba(var(--accent-rgb), 0.26);
+  padding: 3px;
+  box-shadow: 0 3px 12px var(--glow);
+}
+.brand .logo.logo-bm img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.welcome-badge.logo-bm {
+  background: #ffffff;
+  border: 2px solid rgba(var(--accent-rgb), 0.24);
+  padding: 6px;
+  box-shadow: 0 8px 24px var(--glow);
+}
+.welcome-badge.logo-bm img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.cite-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  margin: 0 2px 2px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--pill-line);
+  background: var(--pill-bg);
+  color: var(--green-dark);
+  font: inherit;
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform .14s ease, background .14s ease, color .14s ease, border-color .14s ease;
+}
+.cite-badge:hover {
+  background: var(--green);
+  color: #ffffff;
+  border-color: var(--green);
+  transform: translateY(-1px);
+}
+.cite-badge:active { transform: scale(0.92); }
+.cite-badge.is-pending {
+  cursor: default;
+  opacity: .72;
+}
+.cite-card {
+  max-width: 520px;
+}
+.cite-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 6px;
+}
+.cite-src-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: .95rem;
+  color: var(--text);
+  line-height: 1.45;
+}
+.cite-num-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: .76rem;
+  font-weight: 700;
+}
+.cite-excerpt {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--green);
+  border-radius: 0 12px 12px 0;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: .88rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.cite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }

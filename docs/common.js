@@ -40,8 +40,64 @@ window.APP_UI = (() => {
       `<a class="src-pill src-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)} ${ICON('external', 'trail')}</a>`
     ).join('')}</div>`;
   }
-  function md(text) {
-    const lines = linkify(esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')).split('\n');
+  function renderInlineCites(html, citations) {
+    const map = new Map((Array.isArray(citations) ? citations : []).map(c => [Number(c.n), c]));
+    return html.replace(/\[(\d+(?:\s*[,、]\s*\d+)*)\](?!\()/g, (_, nums) =>
+      nums.split(/[,、]/).map(s => Number(s.trim())).filter(n => n >= 1 && n <= 20).map(n => {
+        const hit = map.get(n);
+        if (hit) {
+          return `<button type="button" class="cite-badge" data-cn="${n}" title="來源 ${n}：${esc(hit.source)}" aria-label="查看來源 ${n}：${esc(hit.source)}">${n}</button>`;
+        }
+        return `<span class="cite-badge is-pending" aria-hidden="true">${n}</span>`;
+      }).join('')
+    );
+  }
+  function openCitationModal(c) {
+    if (!c) return;
+    let m = document.getElementById('ndhu-cite-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'ndhu-cite-modal';
+      m.className = 'lightbox';
+      m.innerHTML = `
+        <div class="sheet-card cite-card">
+          <div class="sheet-head">
+            <h3 id="citeModalHead">${ICON('doc')}資料來源</h3>
+            <button type="button" class="lightbox-close" aria-label="關閉">${ICON('x')}</button>
+          </div>
+          <div class="cite-modal-body" id="citeModalBody"></div>
+        </div>`;
+      m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
+      m.querySelector('.lightbox-close').onclick = () => { m.hidden = true; };
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) m.hidden = true; });
+      document.body.appendChild(m);
+    }
+    const head = m.querySelector('#citeModalHead');
+    const body = m.querySelector('#citeModalBody');
+    const tag = c.staff ? `<span class="badge-int">${ICON('lock')}內部</span>` : `<span class="cite-num-pill">來源 ${esc(c.n)}</span>`;
+    head.innerHTML = `${ICON('doc')}段落出處核對`;
+    body.innerHTML = `
+      <div class="cite-src-title">${tag}<b>${esc(c.source)}</b></div>
+      ${c.excerpt ? `<blockquote class="cite-excerpt">${esc(c.excerpt)}${c.excerpt.length >= 215 ? '…' : ''}</blockquote>` : ''}
+      <div class="cite-actions">
+        ${c.url ? `<a class="gmap-btn primary" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${ICON('link')}開啟官方原始網頁 ${ICON('external', 'trail')}</a>` : '<span class="status">此資料為知識庫內部整理／無外部連結</span>'}
+      </div>`;
+    m.hidden = false;
+  }
+  function bindCitations(el, citations) {
+    if (!el || !Array.isArray(citations) || !citations.length) return;
+    const map = new Map(citations.map(c => [Number(c.n), c]));
+    el.querySelectorAll('.cite-badge[data-cn]').forEach(btn => {
+      btn.onclick = e => {
+        e.stopPropagation();
+        haptic(8);
+        const c = map.get(Number(btn.dataset.cn));
+        if (c) openCitationModal(c);
+      };
+    });
+  }
+  function md(text, citations) {
+    const lines = renderInlineCites(linkify(esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')), citations).split('\n');
     let html = '', list = null;
     for (const raw of lines) {
       const line = raw.trim();
@@ -1579,5 +1635,5 @@ window.APP_UI = (() => {
     window.visualViewport.addEventListener('resize', syncKb);
     window.visualViewport.addEventListener('scroll', syncKb);
   }
-  return { esc, linkify, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, renderFloorStack, bindFloorStack, renderNavGuide, bindNavGuide, bindImageCards, bindVoice, suggestFollowups, initTheme, initFontSize, setFontSize, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines, haptic, toast, initScrollBottomBtn, bindInputUX };
+  return { esc, linkify, md, bindCitations, openCitationModal, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, renderFloorStack, bindFloorStack, renderNavGuide, bindNavGuide, bindImageCards, bindVoice, suggestFollowups, initTheme, initFontSize, setFontSize, openQrModal, friendlyError, showError, idleAbort, warmup, shareAnswer, openContactsModal, openScheduleModal, openBulletinsModal, openTopicsModal, openToolsModal, openClassroomModal, TOPIC_GROUPS, speakAnswer, copyStudentReply, openChecklistModal, srcPill, renderQuickLinks, readSse, renderDeadlineBanner, upcomingDeadlines, haptic, toast, initScrollBottomBtn, bindInputUX };
 })();

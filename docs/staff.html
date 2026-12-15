@@ -11,16 +11,16 @@
 <title>行政人員端｜東華大學入學行政 AI 助理</title>
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://krbrxahyebnvjnxievjb.supabase.co" crossorigin>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d9e'/%3E%3Cstop offset='1' stop-color='%23ffad5c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230b6fb8'/%3E%3Cstop offset='1' stop-color='%236cb32e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 26 32 15l22 11-22 11Z'/%3E%3Cpath d='M19 31v10c0 4 6 8 13 8s13-4 13-8V31'/%3E%3Cpath d='M54 26v12'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 </head>
 <body class="staff">
-<script src="icons.js?v=47"></script>
+<script src="icons.js?v=48"></script>
 <div class="app">
   <header>
     <div class="brand">
-      <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg></span>
+      <span class="logo logo-bm"><img src="assets/ndhu-bm-logo.png" alt="國立東華大學企業管理學系"></span>
       <div class="brand-text"><h1>入學行政 AI 助理｜行政人員端</h1><p>內部作業知識・學生常見問題・經驗分享</p></div>
     </div>
     <nav class="links" aria-label="功能"><button type="button" class="nav-btn link-btn" id="bulBtn" title="最新校網公告"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span>最新公告</span></button><a href="index.html" class="nav-btn"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg><span>學生端</span></a><a href="#" id="logout" class="nav-btn" hidden><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg><span>登出</span></a><button type="button" class="nav-btn link-btn" id="fontBtn" title="切換字體大小（標準／大字／特大）"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>字級</span></button><button type="button" class="nav-btn link-btn" id="themeBtn" title="切換淺色／夜色" aria-label="切換淺色／夜色"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><span>夜色</span></button></nav>
@@ -105,11 +105,11 @@
   <footer>AI 回答僅供參考，正式規定請以東華大學官方公告為準。</footer>
 </div>
 
-<script src="config.js?v=47"></script>
-<script src="common.js?v=47"></script>
+<script src="config.js?v=48"></script>
+<script src="common.js?v=48"></script>
 <script>
 const URL_ = window.APP_CONFIG.FUNCTION_URL;
-const { esc, md, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, renderFloorStack, bindFloorStack, renderNavGuide, bindNavGuide, bindImageCards, bindVoice, suggestFollowups, initTheme, initFontSize, openBulletinsModal, showError, idleAbort, warmup, speakAnswer, copyStudentReply, srcPill, renderQuickLinks, readSse, haptic, toast, initScrollBottomBtn, bindInputUX } = window.APP_UI;
+const { esc, md, bindCitations, cleanPreview, readImage, startSearchAnim, renderImages, renderGmapCard, renderFloorStack, bindFloorStack, renderNavGuide, bindNavGuide, bindImageCards, bindVoice, suggestFollowups, initTheme, initFontSize, openBulletinsModal, showError, idleAbort, warmup, speakAnswer, copyStudentReply, srcPill, renderQuickLinks, readSse, haptic, toast, initScrollBottomBtn, bindInputUX } = window.APP_UI;
 initTheme(document.getElementById('themeBtn'));
 initFontSize(document.getElementById('fontBtn'));
 warmup(URL_);
@@ -185,7 +185,7 @@ function add(role, html) {
   return row.firstChild;
 }
 function renderFinal(bubble, question, d, persist = true) {
-  let html = md(d.answer);
+  let html = md(d.answer, d.citations);
   if (d.navGuide) {
     html += renderNavGuide(d.navGuide, d.stack);
   } else {
@@ -201,6 +201,7 @@ function renderFinal(bubble, question, d, persist = true) {
     html += `<div class="followups"><span class="followups-label">${ICON('bulb')}延伸查詢：</span>${fups.map(f => `<button type="button" class="followup-chip">${esc(f)}</button>`).join('')}</div>`;
   }
   bubble.innerHTML = html;
+  bindCitations(bubble, d.citations);
   bindNavGuide(bubble);
   bindFloorStack(bubble);
   bindImageCards(bubble);
