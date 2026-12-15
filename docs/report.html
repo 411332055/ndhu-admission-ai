@@ -98,9 +98,15 @@
     <section class="panel">
       <div class="rep-bar">
         <h2 style="margin:0"><svg class="ic" aria-hidden="true"><use href="#i-speaker"/></svg> 操作展示影片（1080p・3 分 59 秒・含配音字幕）</h2>
-        <a class="ghost" style="text-decoration:none;padding:7px 14px;border-radius:999px;font-size:.86rem;font-weight:600" href="report/第十組_東華大學入學行政AI助理_操作展示.mp4" download>下載 MP4（14.3 MB）</a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="ghost" style="text-decoration:none;padding:7px 14px;border-radius:999px;font-size:.86rem;font-weight:600" href="report/demo.mp4" target="_blank" rel="noopener noreferrer">新分頁播放</a>
+          <a class="ghost" style="text-decoration:none;padding:7px 14px;border-radius:999px;font-size:.86rem;font-weight:600" href="report/demo.mp4" download="第十組_東華大學入學行政AI助理_操作展示.mp4">下載 MP4（14.3 MB）</a>
+        </div>
       </div>
-      <video class="rep-video" controls preload="metadata" playsinline src="report/第十組_東華大學入學行政AI助理_操作展示.mp4"></video>
+      <video class="rep-video" controls preload="metadata" playsinline>
+        <source src="report/demo.mp4" type="video/mp4">
+        您的瀏覽器不支援直接播放，請點上方「新分頁播放」或「下載 MP4」。
+      </video>
     </section>
 
     <!-- 第三行：三個系統網頁與簡報 -->
